@@ -15,7 +15,17 @@ main:not(.stage-settled) #stage-tools #event-open { display: none; }
 #event-program button { background: transparent; color: inherit; }
 .event-artwork { position: relative; background: #501b21; text-align: center; }
 .event-artwork img { display: block; width: 100%; height: auto; max-height: 65dvh; object-fit: contain; }
-#event-program .event-artwork button { margin: 8px; }
+#event-program .event-artwork button {
+  margin: 8px;
+  color: #421922;
+  background: #ffe6af;
+  border-color: #ffe6af;
+  font-weight: 700;
+}
+#event-program .event-artwork button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
 .event-original img { width: 100%; height: auto; display: block; }
 #event-list-title { scroll-margin-top: 64px; }
 .event-lineup { padding: 18px clamp(16px,4vw,32px) 30px; }
