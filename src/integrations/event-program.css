@@ -45,3 +45,10 @@ main:not(.stage-settled) #stage-tools #event-open { display: none; }
 @media (max-width:700px), (pointer:coarse) and (max-width:1024px) {
   #stage-tools #event-open { width: 64px; padding: 4px; font-size: 13px; }
 }
+
+.program-page { margin: 0; background: #471720; }
+.program-page #event-program { width: min(100%, 710px); min-height: 100vh; max-height: none; overflow: visible; border: 0; border-radius: 0; }
+.program-page .event-bar h1 { font-size: 18px; }
+.program-page .event-bar a { color: #fff1d0; padding: 10px 0; }
+.event-share { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; }
+.event-share input { box-sizing: border-box; width: 100%; padding: 8px; font-size: 16px; }
