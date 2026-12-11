@@ -11,7 +11,7 @@ export function createStageTools(root, media = window.matchMedia('(max-width: 70
   function sync() {
     root.dataset.open = String(open);
     button.setAttribute('aria-expanded', String(open));
-    button.setAttribute('aria-label', open ? '收合聖誕樹工具' : '展開 DIY、AR 與全螢幕工具');
+    button.setAttribute('aria-label', open ? '收合聖誕樹工具' : '展開節目表、DIY 與其他工具');
     items.inert = media.matches && !open;
     if (media.matches && !open) items.setAttribute('aria-hidden', 'true');
     else items.removeAttribute('aria-hidden');

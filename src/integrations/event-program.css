@@ -1,0 +1,37 @@
+#stage-tools #event-open {
+  display: inline-flex; align-items: center; justify-content: center; width: auto; gap: 0; padding: 8px 12px;
+  border: 1px solid #dfc38b80; border-radius: 18px; background: #10222e; color: #f6dfaf;
+  font: 14px/1.25 serif; letter-spacing: .03em;
+}
+main:not(.stage-settled) #stage-tools #event-open { display: none; }
+#event-program {
+  width: min(710px, 94vw); max-height: 90dvh; margin: auto; padding: 0; border: 1px solid #c39868;
+  border-radius: 16px; color: #42272b; background: #fff9ee; overflow: auto; overscroll-behavior: contain;
+  font: 16px/1.55 system-ui, sans-serif; text-align: left;
+}
+#event-program::backdrop { background: #04121ee0; }
+.event-bar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 6px 16px; color: #fceccc; background: #471720; }
+#event-program button, #event-program select { width: auto; min-height: 44px; margin: 0; padding: 6px 14px; font: inherit; border: 1px solid #ae8864; border-radius: 12px; }
+#event-program button { background: transparent; color: inherit; }
+.event-artwork { position: relative; background: #501b21; text-align: center; }
+.event-artwork img { display: block; width: 100%; height: auto; max-height: 65dvh; object-fit: contain; }
+#event-program .event-artwork button { margin: 8px; }
+.event-original img { width: 100%; height: auto; display: block; }
+#event-list-title { scroll-margin-top: 64px; }
+.event-lineup { padding: 18px clamp(16px,4vw,32px) 30px; }
+.event-lineup h2 { margin: 0 0 14px; font-size: clamp(21px,4vw,28px); }
+.event-lineup ol { list-style: none; padding: 0; }
+.event-lineup li { border-bottom: 1px solid #cead93; }
+.event-lineup summary { cursor: pointer; padding: 12px 0; }
+.event-lineup li summary { display: flex; align-items: center; gap: 16px; }
+.event-lineup li summary::after { content: '+'; margin-left: auto; color: #864234; }
+.event-lineup li details[open] summary::after { content: '−'; }
+.event-number { font: 28px Georgia,serif; color: #ab3938; }
+.event-lineup strong, .event-lineup small { display: block; }
+.event-lineup strong { color: #87272b; font: bold 20px/1.2 Georgia,serif; }
+.event-lineup li p { margin: 0 0 12px 44px; }
+.event-hosts dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; }
+.event-hosts dd { margin: 0; }
+@media (max-width:700px), (pointer:coarse) and (max-width:1024px) {
+  #stage-tools #event-open { width: 64px; padding: 4px; font-size: 13px; }
+}

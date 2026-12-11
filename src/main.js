@@ -1,3 +1,4 @@
+import './integrations/event-program.css';
 import { designARURL } from './diy/design-link.js';
 import './diy/style.css';
 import { createDesignEditor } from './diy/editor.js';
@@ -38,6 +39,29 @@ const fullscreenControl = createFullscreenControl(
   message => { status.textContent = message; },
 );
 const stageTools = createStageTools(document.querySelector('#stage-tools'));
+const eventProgram = document.querySelector('#event-program');
+const eventOpen = document.querySelector('#event-open');
+const eventFilter = document.querySelector('#event-filter');
+function openEventProgram() {
+  voice?.stop();
+  handCamera?.stop();
+  eventProgram.showModal();
+  eventProgram.scrollTop = 0;
+}
+function filterProgram() {
+  for (const row of eventProgram.querySelectorAll('[data-classes]')) {
+    row.hidden = Boolean(eventFilter.value) && !row.dataset.classes.split(' ').includes(eventFilter.value);
+  }
+}
+function jumpToLineup() {
+  const title = document.querySelector('#event-list-title');
+  title.focus({ preventScroll: true });
+  title.scrollIntoView({ block: 'start' });
+}
+const eventJump = document.querySelector('#event-list-jump');
+eventJump.addEventListener('click', jumpToLineup);
+eventOpen.addEventListener('click', openEventProgram);
+eventFilter.addEventListener('change', filterProgram);
 let world;
 let voice;
 let guide;
@@ -132,4 +156,4 @@ try {
   status.textContent = '請使用支援 WebGL 2 的瀏覽器，並開啟硬體加速後重試。';
 }
 forest.openFromURL();
-if (import.meta.hot) import.meta.hot.dispose(() => { forest.dispose(); editor?.dispose(); handCamera?.dispose(); guide?.dispose(); music.dispose(); voice?.dispose(); stageTools.dispose(); fullscreenControl.dispose(); world?.dispose(); });
+if (import.meta.hot) import.meta.hot.dispose(() => { eventJump.removeEventListener('click', jumpToLineup); eventOpen.removeEventListener('click', openEventProgram); eventFilter.removeEventListener('change', filterProgram); eventProgram.close(); forest.dispose(); editor?.dispose(); handCamera?.dispose(); guide?.dispose(); music.dispose(); voice?.dispose(); stageTools.dispose(); fullscreenControl.dispose(); world?.dispose(); });

@@ -11,8 +11,9 @@
     <main>
       <header class="masthead"><a href="./" aria-label="GJ Christmas 首頁">GJ<span>CHRISTMAS</span></a><span class="edition">THE WINTER GATHERING · 2026</span></header>
       <nav id="stage-tools" aria-label="聖誕樹工具" data-open="false">
-        <button id="stage-tools-toggle" type="button" aria-label="展開 DIY、AR 與全螢幕工具" aria-expanded="false" aria-controls="stage-tools-items"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/><path d="M20 2v4m-2-2h4"/></svg><span>創作<span class="tools-tab-ar">AR</span></span><svg class="tools-chevron" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m8 2-4 4 4 4"/></svg></button>
+        <button id="stage-tools-toggle" type="button" aria-label="展開節目表、DIY 與其他工具" aria-expanded="false" aria-controls="stage-tools-items"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/><path d="M20 2v4m-2-2h4"/></svg><span>節目<span class="tools-tab-ar">工具</span></span><svg class="tools-chevron" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m8 2-4 4 4 4"/></svg></button>
         <div id="stage-tools-items">
+          <button id="event-open" type="button" aria-haspopup="dialog" aria-controls="event-program" aria-label="活動海報與節目表"><span>活動海報</span><span>與節目表</span></button>
           <button id="diy-entrance" type="button" aria-label="DIY聖誕樹" hidden><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-5 6h3l-5 6h4l-4 5h14l-4-5h4l-5-6h3zM12 20v2"/><path d="M20 3v4m-2-2h4"/></svg><span class="tool-label"><span class="diy-label-full">DIY聖誕樹</span><span class="diy-label-short" aria-hidden="true">DIY</span></span></button>
           <a id="ar-entry" class="ar-entry" href="./ar.html?tree=gj-2026" aria-label="把聖誕樹帶到身邊，AR 合照" title="AR 合照"><img src="./ar-mark.svg" width="23" height="23" alt="" /><span class="tool-label">AR 合照</span></a>
           <button id="hand-toggle" class="hand-button" hidden type="button" aria-label="開啟攝影機手勢互動" title="開啟攝影機手勢互動" aria-pressed="false" aria-describedby="hand-note"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l1.5-2h5L16 7h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><circle cx="12" cy="13" r="3.5"/></svg><svg class="hand-progress" viewBox="0 0 40 40" aria-hidden="true"><circle data-hand-progress cx="20" cy="20" r="18" pathLength="100"/></svg></button>
@@ -35,6 +36,39 @@
       <div id="reveal" class="reveal" aria-hidden="true">Light Up <em>Christmas 2026</em></div>
       <p id="visitor-greeting" class="visitor-greeting" role="status" aria-live="polite" hidden><svg class="greeting-rays" viewBox="0 0 140 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M39 40 17 21 M11 15 5 10"/><path d="M55 32 45 9 M42 3 41 1"/><path d="M75 29 78 4"/><path d="M94 34 108 12 M113 6 116 2"/><path d="M108 43 131 28 M136 23 138 21"/></g></svg><span>Merry Xmas</span></p>
 
+      <dialog id="event-program" aria-labelledby="event-title">
+        <div class="event-bar"><b id="event-title">活動海報與節目表</b><form method="dialog"><button autofocus>回聖誕樹</button></form></div>
+        <div class="event-artwork">
+          <img loading="lazy" src="./event-poster.webp" width="1344" height="1900" alt="格致中學 Light Up Christmas 2026 聖誕晚會，12 月 18 日晚上 7 點，Love、Hope、Thanks" />
+          <button id="event-list-jump" type="button">查看節目表 ↓</button>
+        </div>
+        <section class="event-lineup" aria-labelledby="event-list-title">
+          <h2 id="event-list-title" tabindex="-1">雙語班聖誕晚會節目表</h2>
+          <label>選班級 <select id="event-filter"><option value="">全部節目</option><option>106</option><option>107</option><option>206</option><option>207</option><option>306</option><option>406</option><option>506</option></select></label>
+          <details class="event-original"><summary>看節目單原圖</summary><a href="./event-program.webp" target="_blank" rel="noopener"><img loading="lazy" src="./event-program.webp" width="1344" height="1900" alt="完整節目單與學生主持群，點選可開啟大圖" /></a></details>
+          <ol>
+          <li data-classes="Music"><details><summary><span class="event-number">01</span><span><small>Music</small><strong lang="en">Christmas Melodies</strong></span></summary><p lang="en">String Orchestra</p></details></li>
+          <li data-classes="Grand Opening"><details><summary><span class="event-number">02</span><span><small>Grand Opening</small><strong lang="en">Welcome</strong></span></summary><p lang="en">Thomas</p></details></li>
+          <li data-classes="106"><details><summary><span class="event-number">03</span><span><small>106</small><strong lang="en">Student Hosts · 106 Ina, 106 Yan</strong></span></summary><p lang="en">Ina, Yan</p></details></li>
+          <li data-classes="206"><details><summary><span class="event-number">04</span><span><small>206</small><strong lang="en">Little Match Girl</strong></span></summary><p lang="en">Ray Lu, Gina, Wendy, Eve, Andy</p></details></li>
+          <li data-classes="206"><details><summary><span class="event-number">05</span><span><small>206</small><strong lang="en">Seasons of Love</strong></span></summary><p lang="en">Whole Class</p></details></li>
+          <li data-classes="107"><details><summary><span class="event-number">06</span><span><small>107</small><strong lang="en">Christmas Game Show</strong></span></summary><p lang="en">Sam, Osmond, Jocelyn, Max, Drew, Jasper</p></details></li>
+          <li data-classes="506"><details><summary><span class="event-number">07</span><span><small>506</small><strong lang="en">Last Christmas</strong></span></summary><p lang="en">Whole Class</p></details></li>
+          <li data-classes="406"><details><summary><span class="event-number">08</span><span><small>406</small><strong lang="en">Nativity Play</strong></span></summary><p lang="en">Kevin, Jessica, Patrick, Justin, Arina, Victor, Jerry, Austin, Vincent, Joe, Kiki, Nick, Elma, Richard</p></details></li>
+          <li data-classes="406 506"><details><summary><span class="event-number">09</span><span><small>406、506</small><strong lang="en">Perfect Night</strong></span></summary><p lang="en">Hanna, Claire, Jane, Tina, Ivy</p></details></li>
+          <li data-classes="106"><details><summary><span class="event-number">10</span><span><small>106</small><strong lang="en">Smile, Santa Claus!</strong></span></summary><p lang="en">Whole Class</p></details></li>
+          <li data-classes="206"><details><summary><span class="event-number">11</span><span><small>206</small><strong lang="en">The Magic We Share at Christmas</strong></span></summary><p lang="en">Toby, Charlotte, Roy Ku, Andy, Tommy, Eve, Sandy, Janice, Cherry, Winston, Jacob, Emma, Justine, Bonny</p></details></li>
+          <li data-classes="校長致詞"><details><summary><span class="event-number">12</span><span><small>校長致詞</small><strong lang="en">Principal’s Speech</strong></span></summary><p lang="en">Principal</p></details></li>
+          <li data-classes="207"><details><summary><span class="event-number">13</span><span><small>207</small><strong lang="en">The Missing Christmas Star</strong></span></summary><p lang="en">Whole Class</p></details></li>
+          <li data-classes="306"><details><summary><span class="event-number">14</span><span><small>306</small><strong lang="en">The Gift We Didn’t Expect</strong></span></summary><p lang="en">Whole Class</p></details></li>
+          <li data-classes="107"><details><summary><span class="event-number">15</span><span><small>107</small><strong lang="en">Christmas Medley</strong></span></summary><p lang="en">Whole Class</p></details></li>
+          <li data-classes="506"><details><summary><span class="event-number">16</span><span><small>506</small><strong lang="en">Smartphone Log Out Mission</strong></span></summary><p lang="en">Whole Class</p></details></li>
+          <li data-classes="406"><details><summary><span class="event-number">17</span><span><small>406</small><strong lang="en">Mistletoe</strong></span></summary><p lang="en">Gloria, Ann, Tony, Ivy, Kate, Wei, Alex, Ling, Norah, Patty, Joe, Kiki, Kevin, Patrick, Kyle</p></details></li>
+          <li data-classes="全校"><details><summary><span class="event-number">18</span><span><small>全校</small><strong lang="en">Farewell Dance – It’s Christmas Time</strong></span></summary><p lang="en">Whole School</p></details></li>
+          </ol>
+          <details class="event-hosts"><summary>認識學生主持群 · Meet Our Hosts</summary><dl><dt>106</dt><dd>李采軒 Vivian、李芷帆 Amy</dd><dt>107</dt><dd>陳亭安 Jessica、陳宥銘 Ryder</dd><dt>206</dt><dd>葉涓楷 Wendy、黃詳宸 Victor</dd><dt>207</dt><dd>楊岱蓉 Debby、林郁建 Vincent</dd><dt>306</dt><dd>羅云鎂 Monica、蔡詠涵 Chloe</dd><dt>406</dt><dd>周語恩 Ann、劉予婷 Tina</dd><dt>506</dt><dd>胡力允 Isaac、方宜蓁 Jane</dd></dl></details>
+        </section>
+      </dialog>
       <dialog id="diy-editor" aria-labelledby="diy-title">
         <form class="diy-shell">
           <header class="diy-header"><div><p>YOUR LITTLE WONDER</p><h2 id="diy-title">我的聖誕樹</h2></div><div class="diy-header-actions"><button type="button" data-open-forest title="先儲存作品，再走進森林">森林</button><button type="button" data-clear title="重置配色、彩繪、裝飾與刻字，可復原">清除</button><button type="button" data-cancel aria-label="關閉編輯器">×</button></div></header>
