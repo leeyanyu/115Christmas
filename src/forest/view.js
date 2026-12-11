@@ -1,71 +1,198 @@
 import { validForestImage } from './service.js';
 import { isTreeOnlyThumbnail } from './thumbnail.js';
 
-export function forestPlacement(index, id, { count = 24, width = 0 } = {}) {
-  let seed = 0; for (const character of id) seed = (seed * 31 + character.charCodeAt(0)) >>> 0;
-  const row = index % 3, step = Math.max(190, count > 1 && count <= 6 ? (width - 320) / (count - 1) : 190);
-  const x = count === 1 && width > 0 ? width / 2 : 160 + index * step;
-  return { x: x + seed % 35, row, scale: [1, .82, .66][row], width: 275, bottom: [7, 22, 35][row] + seed % 3 };
-}
-
 export function createCommunityForest({ dialog, service, onOpen = () => {}, onClose = () => {} }) {
   const $ = selector => dialog.querySelector(selector), scroll = $('[data-forest-scroll]'), grove = $('[data-forest-grove]');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const landscape = $('.forest-landscape');
-  let sceneryFrame = 0;
-  function syncScenery() {
-    sceneryFrame = 0; const distance = motion.matches ? 0 : scroll.scrollLeft;
-    landscape.style.setProperty('--forest-pan-far', `${-distance * .08}px`);
-    landscape.style.setProperty('--forest-pan-middle', `${-distance * .18}px`);
-    landscape.style.setProperty('--forest-pan-near', `${-distance * .32}px`);
-  }
-  function scrollScenery() { if (!sceneryFrame) sceneryFrame = requestAnimationFrame(syncScenery); }
   let controller, generation = 0, nextCursor = null, previousCursor = null, returnFocus, open = false, closing = false, closeTimer, pushed = false;
-  let pageCursor = 0;
+  let spacing = 1;
   const status = text => { $('[data-forest-status]').textContent = text; };
   const buttons = busy => { dialog.querySelectorAll('[data-forest-refresh], [data-forest-next], [data-forest-previous]').forEach(button => { button.disabled = busy; }); };
-  function makeFigure(item, position) {
-    const figure = document.createElement('figure');
-    figure.className = 'forest-tree' + (item.id === service.ownId ? ' is-mine' : ''); figure.dataset.treeId = item.id;
-    figure.style.setProperty('--tree-x', position.x + 'px'); figure.style.setProperty('--tree-bottom', position.bottom + '%');
-    figure.style.setProperty('--tree-size', position.width * position.scale + 'px'); figure.style.zIndex = String(3 - position.row);
-    const picture = document.createElement('img'); picture.alt = [item.title, item.author, item.blessing].filter(Boolean).join(' · ');
-    picture.loading = 'lazy'; picture.decoding = 'async'; picture.width = 420; picture.height = 540;
-    picture.addEventListener('error', () => { picture.hidden = true; figure.classList.add('image-missing'); });
-    const caption = document.createElement('figcaption'); caption.textContent = item.title || '我的聖誕樹';
-    const note = document.createElement('span'); note.className = 'forest-tree-note'; note.textContent = item.id === service.ownId ? '我的樹' : item.author || '一份冬夜的心意';
-    const imageFrame = document.createElement('div'); imageFrame.className = 'forest-tree-image'; imageFrame.append(picture);
-    figure.title = item.blessing || item.title; figure.append(imageFrame, caption, note); return figure;
+  const landscape = $('.forest-landscape'), wish = $('[data-forest-wish]');
+  const wishHint = $('[data-forest-wish-hint]'), randomButton = $('[data-forest-random]');
+  const wishContent = $('.forest-wish-content');
+  let trees = [], activeTree = null, pinned = false;
+
+  // Each clearing runs from the distant ridge down to the near bank.
+  const clearing = [
+    { x: 0, ground: 11, size: 210 }, { x: 155, ground: 47, size: 95 },
+    { x: 265, ground: 32, size: 143 }, { x: 390, ground: 5, size: 260 },
+    { x: 495, ground: 49, size: 84 }, { x: 605, ground: 37, size: 122 },
+    { x: 735, ground: 19, size: 182 },
+  ];
+
+  function treeX(index) {
+    const group = Math.floor(index / clearing.length);
+    return (group * 875 + clearing[index % clearing.length].x) * spacing;
   }
-  async function load(cursor = 0, focusId, message) {
+
+  function extendOnScroll() {
+    if (!open || nextCursor == null || dialog.getAttribute('aria-busy') === 'true') return;
+    if (scroll.scrollWidth - scroll.scrollLeft - scroll.clientWidth < scroll.clientWidth / 2) {
+      load(nextCursor, undefined, undefined, 'append');
+    }
+  }
+  scroll.addEventListener('scroll', extendOnScroll, { passive: true });
+
+  function positionWish() {
+    if (!activeTree) return;
+    const bounds = landscape.getBoundingClientRect();
+    const anchor = activeTree.button.getBoundingClientRect();
+    const center = anchor.left + anchor.width / 2 - bounds.left;
+    wish.style.visibility = center < 0 || center > bounds.width ? 'hidden' : 'visible';
+    const left = Math.max(6, Math.min(center - wish.offsetWidth / 2, bounds.width - wish.offsetWidth - 6));
+    const above = anchor.top - bounds.top;
+    wish.style.maxHeight = Math.max(54, above - 12) + 'px';
+    wish.style.left = left + 'px';
+    wish.style.top = Math.max(2, above - wish.offsetHeight - 8) + 'px';
+    wish.style.setProperty('--tip', Math.max(14, Math.min(center - left, wish.offsetWidth - 14)) + 'px');
+  }
+  const observer = new ResizeObserver(positionWish);
+  observer.observe(landscape);
+  scroll.addEventListener('scroll', positionWish, { passive: true });
+
+  function selectTree(tree, pin = false) {
+    pinned = pin;
+    if (activeTree === tree) return;
+    activeTree?.button.setAttribute('aria-expanded', 'false');
+    activeTree = tree;
+    wish.hidden = !tree;
+    wishHint.hidden = Boolean(tree) || !trees.length;
+    grove.classList.toggle('has-selection', Boolean(tree));
+    if (!tree) return;
+
+    tree.button.setAttribute('aria-expanded', 'true');
+    $('[data-forest-wish-title]').textContent = tree.title;
+    $('[data-forest-wish-author]').textContent = tree.credit;
+    const blessing = String(tree.item.blessing ?? '');
+    $('[data-forest-wish-text]').textContent = blessing.trim() ? blessing : '這棵樹還沒有附上祝福。';
+    wishContent.scrollTop = 0;
+    positionWish();
+  }
+
+  function dismissWish() {
+    const returnTo = wish.contains(document.activeElement) ? activeTree?.button : null;
+    selectTree(null);
+    returnTo?.focus({ preventScroll: true });
+  }
+
+  function revealTree(tree, { center = false } = {}) {
+    tree.button.scrollIntoView({
+      block: center ? 'center' : 'nearest', inline: 'center',
+      behavior: center && !motion.matches ? 'smooth' : 'instant',
+    });
+  }
+
+  function makeTree(item, index) {
+    const title = item.title || '我的聖誕樹';
+    const mine = item.id === service.ownId;
+    const credit = [item.author || '未署名', mine ? '我的樹' : ''].filter(Boolean).join(' · ');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'forest-tree' + (mine ? ' is-mine' : '');
+    button.setAttribute('aria-expanded', 'false');
+    button.setAttribute('aria-controls', wish.id);
+    const slot = clearing[index % clearing.length];
+    button.style.left = 'calc(var(--forest-edge) + ' + treeX(index) + 'px)';
+    button.style.bottom = slot.ground + '%';
+    button.style.setProperty('--size', slot.size + 'px');
+    button.style.setProperty('--mist', (slot.ground / 160).toFixed(2));
+    button.style.zIndex = String(60 - slot.ground);
+
+    const picture = document.createElement('img');
+    picture.alt = '';
+    picture.loading = 'lazy'; picture.decoding = 'async'; picture.width = 420; picture.height = 540;
+    const unavailable = document.createElement('span');
+    unavailable.className = 'forest-image-unavailable';
+    unavailable.textContent = '圖片暫未載入';
+    unavailable.hidden = true;
+    function showMissingImage() {
+      picture.hidden = true;
+      unavailable.hidden = false;
+    }
+    picture.addEventListener('error', showMissingImage);
+    const imageFrame = document.createElement('span');
+    imageFrame.className = 'forest-tree-image';
+    imageFrame.append(picture, unavailable);
+
+    const label = document.createElement('span');
+    label.className = 'forest-tree-label';
+    label.textContent = title;
+    const note = document.createElement('span');
+    note.className = 'forest-tree-note';
+    note.textContent = credit;
+    button.append(imageFrame, label, note);
+
+    const tree = { item, title, credit, button, picture, showMissingImage };
+    button.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse' && !pinned) selectTree(tree);
+    });
+    button.addEventListener('click', event => {
+      if (activeTree === tree && pinned) dismissWish();
+      else {
+        selectTree(tree, true);
+        revealTree(tree);
+        if (event.detail === 0) wishContent.focus({ preventScroll: true });
+      }
+    });
+    return tree;
+  }
+  async function load(cursor = 0, focusId, message, mode = 'replace') {
     controller?.abort(); controller = new AbortController(); const signal = controller.signal, current = ++generation;
     buttons(true); dialog.setAttribute('aria-busy', 'true'); status(service.configured ? '正在走進大家的森林…' : '本機預覽：尚未連接 Google 收件服務。');
     try {
       const result = await service.list(cursor, signal, focusId); if (current !== generation || !open) return;
-      pageCursor = result.cursor ?? cursor;
-      nextCursor = result.nextCursor; previousCursor = result.previousCursor ?? (pageCursor > 0 ? Math.max(0, pageCursor - 24) : null);
+      const pageCursor = result.cursor ?? cursor;
+      nextCursor = result.nextCursor > pageCursor ? result.nextCursor : null;
+      if (mode === 'replace') previousCursor = result.previousCursor ?? (pageCursor > 0 ? Math.max(0, pageCursor - 24) : null);
       $('[data-forest-count]').textContent = service.configured ? `${result.total} 棵心意，在這裡相遇` : `本機預覽 · ${result.items.length} 棵樹`;
       $('[data-forest-local]').hidden = service.configured;
       $('[data-forest-next]').hidden = nextCursor == null; $('[data-forest-previous]').hidden = previousCursor == null;
-      grove.replaceChildren(); scroll.scrollLeft = 0; scrollScenery();
-      const positions = result.items.map((item, index) => forestPlacement(index, item.id, { count: result.items.length, width: scroll.clientWidth }));
-      const figures = result.items.map((item, index) => { const figure = makeFigure(item, positions[index]); grove.append(figure); return figure; });
-      const rightEdge = Math.max(0, ...positions.map(position => position.x + position.width * position.scale / 2));
-      grove.style.width = Math.ceil(Math.max(scroll.clientWidth, rightEdge + (rightEdge > scroll.clientWidth ? 70 : 0))) + 'px';
-      $('[data-forest-empty]').hidden = result.items.length > 0;
-      const images = result.items.length ? await service.loadImages(result.items, signal) : new Map();
+      if (mode === 'replace') {
+        selectTree(null);
+        trees = [];
+        grove.replaceChildren();
+        scroll.scrollLeft = 0;
+        // More trees fill the same clearing before the forest extends sideways.
+        spacing = Math.max(.55, Math.min(1, 1.18 - result.total / 90));
+      }
+      const seen = new Set(trees.map(tree => tree.item.id));
+      const added = [];
+      for (const item of result.items) {
+        if (seen.has(item.id)) continue;
+        const tree = makeTree(item, trees.length);
+        trees.push(tree);
+        added.push(tree);
+        seen.add(item.id);
+      }
+      grove.append(...added.map(tree => tree.button));
+      wishHint.hidden = !trees.length || Boolean(activeTree);
+      randomButton.hidden = !trees.length;
+      const span = trees.length ? treeX(trees.length - 1) : 0;
+      grove.style.width = 'max(100%, calc(2 * var(--forest-edge) + ' + span + 'px))';
+      $('[data-forest-empty]').hidden = trees.length > 0;
+      const target = mode === 'advance' ? added[0] : trees.find(tree => tree.item.id === focusId);
+      if (target) revealTree(target, { center: true });
+      let images = new Map();
+      try {
+        if (added.length) images = await service.loadImages(added.map(tree => tree.item), signal);
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+      }
       if (current !== generation || !open) return;
       let loaded = 0;
-      result.items.forEach((item, index) => {
-        const imageData = images.get(item.id), figure = figures[index];
-        if (validForestImage(imageData)) { figure.classList.toggle('has-pedestal-image', !isTreeOnlyThumbnail(imageData)); figure.querySelector('img').src = imageData; loaded++; }
-        else { figure.querySelector('img').hidden = true; figure.classList.add('image-missing'); }
+      added.forEach(({ item, button, picture, showMissingImage }) => {
+        const imageData = images.get(item.id);
+        if (validForestImage(imageData)) {
+          button.classList.toggle('has-pedestal-image', !isTreeOnlyThumbnail(imageData));
+          picture.src = imageData;
+          loaded++;
+        } else showMissingImage();
       });
-      if (focusId) {
-        const index = result.items.findIndex(item => item.id === focusId);
-        if (index >= 0) { const x = positions[index].x; scroll.scrollTo({ left: Math.max(0, x - scroll.clientWidth / 2), behavior: motion.matches ? 'auto' : 'smooth' }); }
-      }
-      status(!service.configured ? '目前只有這台裝置的作品；連接 Google 收件服務後，才會看見大家的樹。' : message || (loaded < result.items.length ? '有些作品圖片暫時未載入，可以按「更新森林」重試。' : result.total ? '左右滑動，看看每一棵不同的心意。' : '森林正等著第一棵聖誕樹。'));
+      status(!service.configured ? '目前只有這台裝置的作品；連接 Google 收件服務後，才會看見大家的樹。' : [
+        message || (result.total ? '' : '森林正等著第一棵聖誕樹。'),
+        loaded < added.length ? '有些作品圖片暫時未載入，可以按「更新」重試。' : '',
+      ].filter(Boolean).join(' '));
     } catch (error) {
       if (error.name !== 'AbortError' && current === generation) status(error.message || '森林暫時無法載入，請重新整理。');
     } finally { if (current === generation) { buttons(false); dialog.setAttribute('aria-busy', 'false'); } }
@@ -76,6 +203,7 @@ export function createCommunityForest({ dialog, service, onOpen = () => {}, onCl
   }
   function hide(updateHistory = true) {
     if (!open || closing) return;
+    selectTree(null);
     open = false; closing = true; controller?.abort(); generation++; dialog.classList.add('is-leaving');
     if (updateHistory) {
       if (pushed && location.hash === '#forest') history.back();
@@ -95,17 +223,38 @@ export function createCommunityForest({ dialog, service, onOpen = () => {}, onCl
     load(0, focusId, message);
   }
   function click(event) {
-    const button = event.target.closest('button'); if (!button) return;
+    const button = event.target.closest('button');
+    if (!button) {
+      if (landscape.contains(event.target) && !wish.contains(event.target)) dismissWish();
+      return;
+    }
+    if (button.hasAttribute('data-forest-wish-close')) dismissWish();
+    if (button === randomButton && trees.length) {
+      const choices = trees.length > 1 ? trees.filter(tree => tree !== activeTree) : trees;
+      const tree = choices[Math.floor(Math.random() * choices.length)];
+      selectTree(tree, true);
+      revealTree(tree, { center: true });
+    }
     if (button.hasAttribute('data-forest-back')) hide();
     if (button.hasAttribute('data-forest-refresh')) load(0, service.ownId);
-    if (button.hasAttribute('data-forest-next') && nextCursor != null) load(nextCursor);
+    if (button.hasAttribute('data-forest-next') && nextCursor != null) load(nextCursor, undefined, undefined, 'advance');
     if (button.hasAttribute('data-forest-previous') && previousCursor != null) load(previousCursor);
   }
-  const cancel = event => { event.preventDefault(); hide(); };
-  function key(event) { if (!event.altKey && !event.ctrlKey && !event.metaKey && ['ArrowLeft', 'ArrowRight'].includes(event.key)) { event.preventDefault(); scroll.scrollBy({ left: event.key === 'ArrowRight' ? 240 : -240, behavior: motion.matches ? 'auto' : 'smooth' }); } }
+  function dismissOrClose() {
+    if (activeTree) dismissWish();
+    else hide();
+  }
+  const keydown = event => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    event.preventDefault();
+    if (!event.repeat) dismissOrClose();
+  };
+  const cancel = event => {
+    event.preventDefault();
+    dismissOrClose();
+  };
   const pop = () => { if (location.hash === '#forest') show({ updateHistory: false }); else hide(false); };
-  dialog.addEventListener('click', click); dialog.addEventListener('cancel', cancel); dialog.addEventListener('keydown', key); window.addEventListener('popstate', pop);
-  scroll.addEventListener('scroll', scrollScenery, { passive: true }); motion.addEventListener('change', scrollScenery);
+  dialog.addEventListener('click', click); dialog.addEventListener('keydown', keydown); dialog.addEventListener('cancel', cancel); window.addEventListener('popstate', pop);
   return { open: show, close: hide, openFromURL() { if (location.hash === '#forest') show({ updateHistory: false }); },
-    dispose() { controller?.abort(); clearTimeout(closeTimer); cancelAnimationFrame(sceneryFrame); scroll.removeEventListener('scroll', scrollScenery); motion.removeEventListener('change', scrollScenery); if (dialog.open) dialog.close(); document.body.classList.remove('forest-open'); dialog.removeEventListener('click', click); dialog.removeEventListener('cancel', cancel); dialog.removeEventListener('keydown', key); window.removeEventListener('popstate', pop); } };
+    dispose() { scroll.removeEventListener('scroll', extendOnScroll); observer.disconnect(); scroll.removeEventListener('scroll', positionWish); controller?.abort(); clearTimeout(closeTimer); if (dialog.open) dialog.close(); document.body.classList.remove('forest-open'); dialog.removeEventListener('click', click); dialog.removeEventListener('keydown', keydown); dialog.removeEventListener('cancel', cancel); window.removeEventListener('popstate', pop); } };
 }

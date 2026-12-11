@@ -13,41 +13,127 @@ body.forest-open > main { transform: translateX(-22vw); opacity: .3; transition:
 .forest-header [data-forest-back] { justify-self: start; }
 .forest-header [data-forest-refresh] { justify-self: end; }
 .forest-heading { text-align: center; }
-.forest-heading > p:first-child { margin: 0 0 9px; color: #a9b8ad; font: 11px/1.4 Arial,sans-serif; letter-spacing: .25em; }
 .forest-heading h2 { margin: 0; font-size: clamp(23px,3vw,36px); font-weight: 400; letter-spacing: .16em; color: #efdfbc; }
 .forest-heading [data-forest-count] { margin: 10px 0 0; font-size: 14px; color: #aabbb8; }
 .forest-landscape { position: relative; min-height: 0; isolation: isolate; background: radial-gradient(ellipse at 54% 60%,#4b77782c,transparent 58%),radial-gradient(ellipse at 50% 105%,#46685b7d,transparent 70%),linear-gradient(#081c27,#102f39 70%,#1b4243); }
 .forest-landscape::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: .45; background-image: radial-gradient(circle at 14% 22%,#f4e6b5 0 1px,transparent 2px),radial-gradient(circle at 72% 12%,#f4e6b5 0 1px,transparent 2px),radial-gradient(circle at 39% 7%,#f4e6b5 0 1px,transparent 2px),radial-gradient(circle at 88% 35%,#b1cbd3 0 1px,transparent 2px); background-size: 330px 290px,470px 310px,530px 400px,410px 370px; }
-.forest-landscape::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 52%; pointer-events: none; background: radial-gradient(ellipse at 28% 92%,#a0bab32b,transparent 61%),radial-gradient(ellipse at 85% 72%,#91b5ad20,transparent 58%),linear-gradient(transparent,#7c9d9024); z-index: 4; }
-.forest-scenery { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
-.forest-scenery::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 62% 72%,#8baea614,transparent 60%),linear-gradient(transparent 50%,#6c938b14 77%,transparent); }
-.forest-silhouettes { position: absolute; left: 0; right: 0; display: block; mask-image: url('./silhouettes.svg'); mask-size: auto 100%; mask-repeat: repeat-x; mask-position: var(--forest-pan,0px) bottom; }
-.forest-silhouettes.is-far { --forest-pan: var(--forest-pan-far,0px); height: 36%; bottom: 31%; background: #355c66; opacity: .22; }
-.forest-silhouettes.is-middle { --forest-pan: var(--forest-pan-middle,0px); height: 66%; bottom: 12%; background: #0c2935; opacity: .78; }
-.forest-silhouettes.is-near { --forest-pan: var(--forest-pan-near,0px); height: 93%; bottom: -23%; background: #081e29; opacity: .76; mask-position: calc(var(--forest-pan) - 270px) bottom; }
-.forest-scroll { position: absolute; inset: 0; z-index: 1; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #9fae9659 transparent; }
-.forest-grove { position: relative; height: 100%; min-height: 340px; }
-.forest-tree { position: absolute; left: var(--tree-x); bottom: var(--tree-bottom); width: var(--tree-size); margin: 0; transform: translateX(-50%); text-align: center; }
-.forest-tree::before { content: ''; position: absolute; bottom: 35px; left: 17%; width: 66%; height: 19px; background: radial-gradient(ellipse,#021a2173,transparent 70%); filter: blur(5px); z-index: -1; }
-.forest-tree-image { width: 100%; aspect-ratio: 420 / 500; overflow: hidden; }
-.forest-tree img { display: block; width: 100%; height: auto; aspect-ratio: 420 / 540; object-fit: contain; }
-/* Earlier uploads include a baked-in plinth. Fade their roots into the mist;
-   new marked thumbnails retain the complete tree with no plinth to conceal. */
-.forest-tree.has-pedestal-image .forest-tree-image { aspect-ratio: 420 / 425; }
-.forest-tree.has-pedestal-image img { mask-image: linear-gradient(#000 0 66%,transparent 77%); }
-.forest-tree figcaption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 1.65; color: #d0dcd2; text-shadow: 0 1px 8px #00141b; }
-.forest-tree-note { display: block; font-size: 12px; line-height: 1.6; color: #9aafaa; }
-.forest-tree.is-mine figcaption, .forest-tree.is-mine .forest-tree-note { color: #f0d494; }
-.forest-tree.is-mine img { animation: forest-own-light 3s ease-out 1; }
-.forest-tree.image-missing::after { content: '圖片暫未載入'; display: block; padding: 40px 10px; font-size: 14px; color: #c0cbbd; background: #0b243273; border: 1px solid #e7d2a326; border-radius: 12px; }
-.forest-tree.image-missing .forest-tree-image { display: none; }
+.forest-scenery { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.forest-silhouettes { position: absolute; inset-inline: 0; display: block; mask: url('./silhouettes.svg') repeat-x bottom / auto 100%; }
+.forest-silhouettes.is-far { height: 36%; bottom: 24%; background: #355c66; opacity: .45; }
+.forest-silhouettes.is-middle { height: 58%; bottom: 0; background: #0c2935; opacity: .78; }
+.forest-silhouettes.is-near { height: 52%; bottom: -16%; background: #081e29; opacity: .8; mask-position: 270px bottom; }
+.forest-scroll {
+  position: relative;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #9fae9680 transparent;
+  scroll-padding-block: 12px;
+}
+.forest-landscape { display: block; overflow: hidden; }
+.forest-scroll { height: 100%; overflow-x: auto; overflow-y: hidden; }
+.forest-grove {
+  --forest-edge: clamp(108px, 12vw, 165px);
+  position: relative;
+  isolation: isolate;
+  container-type: size;
+  height: 100%;
+  background:
+    radial-gradient(ellipse 280px 58px at 310px 76%, #aacbb426, transparent 95%) 0 0 / 875px 100% repeat-x,
+    radial-gradient(ellipse 480px 42px at 580px 58%, #97c7c01f, transparent 95%) 0 0 / 875px 100% repeat-x,
+    linear-gradient(transparent 62%, #143b39a6 90%, #09282b);
+}
+#community-forest .forest-tree {
+  position: absolute; translate: -50% 0;
+  display: flex; flex-direction: column; gap: 0; align-items: center;
+  width: clamp(116px, calc(var(--size) * .78 + 5cqh), var(--size));
+  min-height: 0; padding: 0; border: none; margin: 0;
+  background: transparent; box-shadow: none; text-shadow: 0 1px 5px #03161c;
+  --light-delay: -3s; --tree-halo: #d6ce8a;
+}
+#community-forest .forest-tree:nth-child(3n) { --light-delay: -6s; --tree-halo: #9dd0bd; }
+.forest-tree::before { content: ''; position: absolute; inset: auto 5% 35px; height: 9%; background: radial-gradient(ellipse, #010f17a6, transparent 68%); }
+.forest-tree-image {
+  isolation: isolate;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%; max-height: max(76px, 33cqh);
+  aspect-ratio: 1 / 1.07;
+}
+.forest-tree-image::before,
+.forest-tree-image::after { content: ''; position: absolute; pointer-events: none; }
+.forest-tree-image::before {
+  inset: 18% 0 2%;
+  z-index: -1;
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--tree-halo) 26%, transparent), transparent 67%);
+  animation: forest-breathe 8s ease-in-out var(--light-delay) infinite alternate;
+}
+.forest-tree-image::after {
+  inset: 14% 3%;
+  background:
+    radial-gradient(circle at 11% 38%, #fce8b7 0 1px, transparent 2px),
+    radial-gradient(circle at 89% 61%, #dceae1 0 1px, transparent 2px);
+  animation: forest-drift 9s ease-in-out var(--light-delay) infinite alternate;
+}
+.forest-tree img {
+  position: absolute;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain; filter: saturate(calc(1 - var(--mist))) opacity(calc(1 - var(--mist)));
+  transition: filter .25s ease;
+}
+.forest-tree.has-pedestal-image img { height: 129%; mask-image: linear-gradient(#000 0 66%, transparent 77%); }
+.forest-image-unavailable { padding: 8px; font-size: 13px; color: #d1dbd4; }
+.forest-tree-label,
+.forest-tree-note { position: relative; overflow-wrap: anywhere; max-width: 100%; }
+.forest-tree-label { color: #f4e2bc; font-size: clamp(16px, 1.45vw, 19px); line-height: 1.35; font-weight: 600; }
+.forest-tree-note { margin-top: 4px; color: #d3e2db; font-size: 15px; line-height: 1.4; }
+.forest-tree.is-mine .forest-tree-note { color: #f0d494; }
+.forest-tree[aria-expanded='true'] img { filter: brightness(1.18) drop-shadow(0 0 13px #e7c98151); }
+#community-forest .forest-tree[aria-expanded='true'] { transform: scale(1.04); }
+#community-forest .has-selection .forest-tree[aria-expanded='false'] { opacity: .72; }
+#community-forest .forest-tree:focus-visible { opacity: 1 !important; }
+
+.forest-wish-space { position: absolute; inset: 0; pointer-events: none; z-index: 80; }
+.forest-wish-hint { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); margin: 0 0 3px; white-space: nowrap; font-size: 13px; color: #d7e0d1; }
+.forest-wish { position: absolute; display: flex; pointer-events: auto; width: min(265px, calc(100% - 12px)); color: #433321; background: linear-gradient(145deg,#fff3d9,#ebd1a9); border-radius: 14px; box-shadow: 0 7px 24px #02172066; }
+.forest-wish::after { content: ''; position: absolute; left: var(--tip); bottom: -5px; width: 11px; height: 11px; background: #ecd4ae; transform: translateX(-50%) rotate(45deg); }
+.forest-wish-content { width: 100%; overflow: auto; overscroll-behavior: contain; overflow-wrap: anywhere; padding: 14px 45px 14px 17px; }
+.forest-wish h3 { margin: 0; font-size: clamp(17px, 1.7vw, 23px); line-height: 1.35; }
+.forest-wish [data-forest-wish-author] { margin: 5px 0 0; font-size: 15px; color: #664a32; }
+.forest-wish blockquote {
+  margin: 12px 0 0;
+  padding-top: 9px;
+  border-top: 1px solid #98744a69;
+  font-size: clamp(17px, 1.4vw, 19px);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+#community-forest .forest-wish-close {
+  position: absolute;
+  z-index: 1;
+  top: 3px;
+  right: 3px;
+  min-width: 44px;
+  padding: 0;
+  border: 0;
+  color: #543721;
+  background: #f5e2bf;
+  font-size: 24px;
+}
+#community-forest .forest-wish :focus-visible { outline: 2px solid #755334; outline-offset: -4px; }
 .forest-empty { position: absolute; z-index: 3; top: 42%; left: 50%; transform: translate(-50%,-50%); width: min(85%,500px); text-align: center; color: #d8decf; line-height: 1.9; text-shadow: 0 2px 15px #081c27; }
 .forest-empty p { margin: 0 0 8px; font-size: 20px; letter-spacing: .08em; }
 .forest-empty span { font-size: 14px; color: #9eb4b1; }
 .forest-footer { position: relative; z-index: 5; padding: 16px 5vw max(18px,env(safe-area-inset-bottom)); display: flex; gap: 20px; justify-content: space-between; align-items: center; border-top: 1px solid #e7d2a31a; background: #0b232d; }
+.forest-footer:has([data-forest-status]:empty):has([data-forest-local][hidden]):has([data-forest-random][hidden]):has([data-forest-next][hidden]):has([data-forest-previous][hidden]) { display: none; }
+.forest-feedback:has([data-forest-status]:empty):has([data-forest-local][hidden]) { display: none; }
 .forest-footer p { margin: 0; max-width: 650px; font-size: 14px; line-height: 1.75; color: #b5c6bc; }
 .forest-footer [data-forest-local] { color: #e7d2a3; font-size: 14px; margin: 0 0 4px; }
-.forest-pagination { display: flex; gap: 8px; flex-shrink: 0; }
+.forest-pagination { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-inline: auto; }
 #diy-editor .diy-header [data-open-forest] { border: 1px solid #eacb943b; font-size: 14px; min-height: 44px; padding: 8px 12px; }
 #diy-editor .diy-header-actions { flex-shrink: 0; }
 #diy-editor .diy-header-actions button { white-space: nowrap; }
@@ -60,14 +146,14 @@ body.forest-open > main { transform: translateX(-22vw); opacity: .3; transition:
 #diy-editor[aria-busy='true'] { cursor: progress; }
 @keyframes forest-arrive { from { transform: translateX(100%); } to { transform: translateX(0); } }
 @keyframes forest-depart { to { transform: translateX(100%); } }
-@keyframes forest-own-light { 0%,45% { filter: drop-shadow(0 0 13px #f1cb7980); } 100% { filter: none; } }
+@keyframes forest-breathe { from { opacity: .5; } to { opacity: 1; } }
+@keyframes forest-drift { from { opacity: .2; transform: translateY(3px); } to { opacity: .65; transform: translateY(-5px); } }
+@media (761px <= width <= 1050px) { .forest-grove { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 700px) {
   .forest-header { grid-template-columns: auto 1fr auto; gap: 8px; padding: max(15px,env(safe-area-inset-top)) 12px 14px; }
   #community-forest .forest-header button { padding: 8px 11px; font-size: 14px; }
-  .forest-heading > p:first-child { display: none; }
   .forest-heading h2 { font-size: 22px; letter-spacing: .07em; }
   .forest-heading [data-forest-count] { font-size: 12px; margin-top: 7px; }
-  .forest-tree { width: calc(var(--tree-size) * .8); }
   .forest-footer { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 16px max(14px,env(safe-area-inset-bottom)); }
   .forest-footer p { font-size: 14px; }
   .forest-pagination { justify-content: center; }
@@ -80,7 +166,14 @@ body.forest-open > main { transform: translateX(-22vw); opacity: .3; transition:
   #diy-editor .diy-header > div:first-child { min-width: 0; }
   #diy-editor .diy-header [data-open-forest] { font-size: 13px; padding: 7px 9px; }
 }
+@media (max-width: 370px) {
+  #community-forest .forest-pagination button { padding-inline: 9px; font-size: 13px; }
+}
 @media (max-width: 390px) { #diy-editor .diy-footer { flex-direction: column; align-items: stretch; } #diy-editor .diy-footer p { max-width: none; margin: 0; font-size: 11px; } #diy-editor .diy-submit-actions { justify-content: flex-end; } }
 @media (max-width: 700px) and (max-height: 550px) { #diy-editor .diy-shell { grid-template-rows: 56px minmax(0,1fr) auto; } }
-@media (max-height: 560px) { .forest-header { padding-top: 10px; padding-bottom: 8px; } .forest-heading h2 { font-size: 21px; } .forest-heading > p:first-child { display: none; } .forest-heading [data-forest-count] { margin-top: 4px; } .forest-footer { padding-top: 7px; padding-bottom: 7px; } .forest-grove { min-height: 200px; } .forest-tree { width: calc(var(--tree-size) * .47); bottom: calc(var(--tree-bottom) * .85); } }
-@media (prefers-reduced-motion: reduce) { #community-forest[open],#community-forest.is-leaving,.forest-tree.is-mine img { animation: none; } body.forest-open > main { transition: none; transform: none; } }
+@media (max-height: 560px) { .forest-header { padding-top: 10px; padding-bottom: 8px; } .forest-heading h2 { font-size: 21px; } .forest-heading [data-forest-count] { margin-top: 4px; } .forest-footer { padding-top: 7px; padding-bottom: 7px; } }
+@media (prefers-reduced-motion: reduce) {
+  #community-forest[open], #community-forest.is-leaving, .forest-tree-image::before, .forest-tree-image::after { animation: none; }
+  #community-forest .forest-tree, .forest-tree img, body.forest-open > main { transition: none; }
+  body.forest-open > main { transform: none; }
+}

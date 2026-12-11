@@ -94,7 +94,7 @@ try {
     publishConfigured: forestService.configured,
     onBrowse: () => forest.open({ focusId: forestService.ownId }),
     onPublish: (design, image, signal) => forestService.configured ? forestService.submit(design, image, signal) : { local: true, item: forestService.previewDesign(design, image) },
-    onPublished: result => forest.open({ focusId: result.id || result.item.id, message: result.local ? undefined : result.visible ? '你的樹已種進森林。左右滑動，看看大家的心意。' : '作品已收件，目前尚未公開展示。' }),
+    onPublished: result => forest.open({ focusId: result.id || result.item.id, message: result.local ? undefined : result.visible ? '你的樹已種進森林。' : '作品已收件，目前尚未公開展示。' }),
     onSave: (design, error) => {
     if (!design) { status.textContent = error; return; }
     savedDesign = design; ownTree = true; world.applyDesign(design, true);

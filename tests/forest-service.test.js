@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createForestService, validForestEndpoint, validForestImage } from '../src/forest/service.js';
-import { forestPlacement } from '../src/forest/view.js';
 
 const endpoint = 'https://script.google.com/macros/s/forest-test/exec';
 const image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII=';
@@ -13,6 +12,7 @@ test('an unconnected forest is an honest local preview and never posts a shared 
   assert.equal(client.configured, false); assert.equal((await client.list()).total, 0);
   client.previewDesign(design, image); const page = await client.list();
   assert.equal(page.local, true); assert.equal(page.total, 1); assert.equal(page.items[0].title, design.title);
+  assert.equal(page.items[0].blessing, design.blessing);
   await assert.rejects(client.submit(design, image), /尚未連接/); assert.equal(posted, 0);
   const volatile = createForestService(); volatile.previewDesign(design, image); assert.equal((await volatile.list()).total, 1);
 });
@@ -62,12 +62,4 @@ test('owners persist per browser and thumbnails are fetched in small cached batc
   await b.loadImages([{ ...items[0], updatedAt: 'v2' }]); assert.equal(requests, 4);
   assert.ok(validForestEndpoint(endpoint)); assert.equal(validForestEndpoint('https://evil.example/exec'), false);
   assert.equal(validForestEndpoint(endpoint + '?extra=1'), false); assert.equal(validForestImage('data:image/svg+xml;base64,abcd'), false);
-});
-
-test('forest positions are stable, finite, and spread across three depth rows', () => {
-  const entries = Array.from({ length: 24 }, (_, i) => forestPlacement(i, 'id-' + i));
-  assert.deepEqual(entries[3], forestPlacement(3, 'id-3'));
-  assert.equal(new Set(entries.map(item => item.row)).size, 3);
-  assert.ok(entries.every(item => Object.values(item).every(Number.isFinite)));
-  assert.ok(entries[23].x > entries[0].x + 1000);
 });
