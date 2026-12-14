@@ -1,8 +1,9 @@
 #stage-tools .activity-link {
-  display: inline-flex; align-items: center; justify-content: center; width: auto; gap: 0; padding: 8px 12px;
+  display: inline-flex; align-items: center; justify-content: center; width: auto; flex-direction: column; gap: 2px; padding: 4px 12px;
   border: 1px solid #dfc38b80; border-radius: 18px; background: #10222e; color: #f6dfaf;
   font: 14px/1.25 serif; letter-spacing: .03em;
 }
+#stage-tools .activity-link [lang="en"] { font: 12px/1.15 Arial, sans-serif; letter-spacing: .02em; }
 main:not(.stage-settled) #stage-tools .activity-link { display: none; }
 #event-program {
   width: min(710px, 94vw); max-height: 90dvh; margin: auto; padding: 0; border: 1px solid #c39868;
