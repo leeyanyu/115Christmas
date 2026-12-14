@@ -7,9 +7,21 @@ export async function syncGallery(endpoint, folder, request = fetch, previous = 
     throw new Error('Invalid gallery endpoint');
   }
   async function read(url) {
-    const response = await request(url, { signal: AbortSignal.timeout(60000) });
-    if (!response.ok) throw new Error('Gallery service unavailable');
-    return response.json();
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const response = await request(url, { signal: AbortSignal.timeout(45000) });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const value = await response.json();
+        if (value === null && attempt < 2) throw new Error('Missing preview');
+        return value;
+      } catch (error) {
+        if (attempt === 2) {
+          console.error('::error::Gallery request failed after 3 attempts (' + error.name + ')');
+          throw error;
+        }
+        await new Promise(resolve => setTimeout(resolve, 1500 * (attempt + 1)));
+      }
+    }
   }
   const { service, photos } = await read(endpoint);
   if (service !== 'gj-gallery-v1' || !Array.isArray(photos) ||
