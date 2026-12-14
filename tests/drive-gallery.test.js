@@ -45,3 +45,28 @@ test('gallery only publishes eligible files from the configured folder', async (
     await rm(dir, { recursive: true });
   }
 });
+
+import { refreshGallery } from '../src/integrations/gallery-live.js';
+
+test('live gallery adds only missing previews, respects removals and reuses cached photos', async () => {
+  const [newest, kept, removed] = ['a', 'b', 'c'].map(c => c.repeat(43));
+  const cache = new Map();
+  const updates = [];
+  let downloads = 0;
+  const options = { endpoint, cache, published: new Map([[kept, 'kept.jpg'], [removed, 'removed.jpg']]),
+    signal: new AbortController().signal, update: (list, state) => updates.push([list, state]),
+    request: async url => {
+      if (url.includes('?t=')) return Response.json({ service: 'gj-gallery-v1', photos: [newest, kept] });
+      downloads++;
+      assert.equal(url, endpoint + '?photo=' + newest);
+      return Response.json({ type: 'image/jpeg', data: 'YWJj' });
+    } };
+  await refreshGallery(options);
+  await refreshGallery(options);
+  assert.equal(downloads, 1);
+  assert.deepEqual(updates[0], [['kept.jpg'], 'loading']);
+  assert.deepEqual(updates.at(-1), [['data:image/jpeg;base64,YWJj', 'kept.jpg'], 'live']);
+  await refreshGallery({ ...options, request: async () => Response.json({ service: 'gj-gallery-v1', photos: [] }) });
+  assert.deepEqual(updates.at(-1), [[], 'live']);
+  assert.equal(cache.size, 0);
+});

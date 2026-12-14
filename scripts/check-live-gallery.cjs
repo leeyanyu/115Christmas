@@ -7,10 +7,25 @@ async function check() {
   try {
     for (const width of [390, 1280]) {
       const page = await browser.newPage({ viewport: { width, height: 800 }, hasTouch: width < 500 });
+      // Simulate a stale Pages manifest in this browser only.
+      const testUpdate = width === 390 && Number(process.env.EXPECTED) > 0;
+      if (testUpdate) {
+        await page.route('**/gallery.json?*', async route => {
+          const response = await route.fetch();
+          const files = await response.json();
+          await route.fulfill({ response, json: files.slice(1) });
+        });
+      }
       const url = new URL(process.env.PAGE_URL);
       url.searchParams.set('photos', Date.now());
       await page.goto(url.href, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#gallery[open] #photo-wall:not([hidden])', {state:'attached',timeout:15000});
+      await page.waitForSelector('#gallery[data-sync="live"], #gallery[data-sync="fallback"], #gallery[data-sync="partial"]',
+        { state: 'attached', timeout: 50000 });
+      const state = await page.locator('#gallery').getAttribute('data-sync');
+      if (state !== 'live') console.error('::error::Live gallery check returned ' + state);
+      assert.equal(state, 'live');
+      if (testUpdate) assert.ok(await page.locator('#photo-wall img[src^="data:image/"]').count() > 0);
       const count = await page.locator('#photo-wall img').count();
       console.log(width, count);
       assert.equal(count, Number(process.env.EXPECTED));
