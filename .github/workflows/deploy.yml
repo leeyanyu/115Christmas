@@ -34,6 +34,17 @@ jobs:
       - name: Import public gallery previews on the clean runner
         id: gallery
         run: node scripts/sync-gallery.js
+      - name: Verify gallery (${{ steps.gallery.outputs.imported }} of ${{ steps.gallery.outputs.total }} photos)
+        if: steps.gallery.outputs.unchanged != 'true'
+        run: |
+          python3 -c 'import PIL' || python3 -m pip install --user Pillow
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from PIL import Image
+          for path in Path('src/gallery/drive').iterdir():
+              with Image.open(path) as image:
+                  image.load()
+          PYTHON
       - run: npm ci
         if: steps.gallery.outputs.unchanged != 'true'
       - run: npm run build

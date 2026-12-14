@@ -28,8 +28,15 @@ test('gallery only publishes eligible files from the configured folder', async (
   assert.deepEqual(manifest.photos, ['b'.repeat(43), 'a'.repeat(43)]);
   const dir = await mkdtemp(tmpdir() + '/gallery-');
   try {
-    await syncGallery(endpoint, dir, async url => Response.json(url === endpoint ? manifest :
+    const result = await syncGallery(endpoint, dir, async url => Response.json(url === endpoint ? manifest :
       { type: url.includes('photo=b') ? 'image/png' : 'image/jpeg', data: 'YWJj' }));
+    assert.equal(result.imported, 2);
+    assert.equal(result.total, 2);
+    const skipped = await syncGallery(endpoint, dir, async url => {
+      assert.equal(url, endpoint);
+      return Response.json(manifest);
+    }, result.digest);
+    assert.equal(skipped.unchanged, true);
     assert.deepEqual((await readdir(dir)).sort(), ['000000.png', '000001.jpg']);
     await assert.rejects(syncGallery(endpoint, dir, async () => Response.json(
       { ...manifest, photos: ['../invalid'] })), /manifest/);

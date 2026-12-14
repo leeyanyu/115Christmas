@@ -38,7 +38,7 @@ export async function syncGallery(endpoint, folder, request = fetch, previous = 
   }
   console.log('Gallery previews imported:', imported);
   if (photos.length && !imported) throw new Error('No previews available');
-  return { digest: imported === photos.length ? digest : 'retry' };
+  return { imported, total: photos.length, digest: imported === photos.length ? digest : 'retry' };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -53,5 +53,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     await appendFile(process.env.GITHUB_OUTPUT, 'unchanged=true\n');
   } else {
     await writeFile('public/gallery-version.txt', result.digest);
+    if (process.env.GITHUB_OUTPUT) {
+      await appendFile(process.env.GITHUB_OUTPUT, 'imported=' + result.imported + '\ntotal=' + result.total + '\n');
+    }
   }
 }
