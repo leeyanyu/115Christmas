@@ -9,9 +9,10 @@ export function createStageTools(root, media = window.matchMedia('(max-width: 70
   const view = doc.defaultView;
   let open = false;
   function sync() {
+    if (open) items.scrollTop = 0;
     root.dataset.open = String(open);
     button.setAttribute('aria-expanded', String(open));
-    button.setAttribute('aria-label', open ? '收合聖誕樹工具' : '展開節目表、DIY 與其他工具');
+    button.setAttribute('aria-label', open ? '收合活動選單' : '展開活動選單');
     items.inert = media.matches && !open;
     if (media.matches && !open) items.setAttribute('aria-hidden', 'true');
     else items.removeAttribute('aria-hidden');

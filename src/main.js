@@ -6,6 +6,7 @@ import { loadDesign, saveDesign } from './diy/design.js';
 import './style.css';
 import { createWorld } from './scene/world.js';
 import { createFullscreenControl } from './integrations/fullscreen.js';
+import { setupGallery } from './integrations/gallery.js';
 import { createStageTools } from './integrations/stage-tools.js';
 import { createVoiceLight } from './integrations/voice-light.js';
 import { createInteractionGuide } from './integrations/interaction-guide.js';
@@ -41,9 +42,13 @@ const fullscreenControl = createFullscreenControl(
 const stageTools = createStageTools(document.querySelector('#stage-tools'));
 const eventProgram = document.querySelector('#event-program');
 const eventOpen = document.querySelector('#event-open');
-function openEventProgram() {
+function stopCapture() {
   voice?.stop();
   handCamera?.stop();
+}
+setupGallery(stopCapture);
+function openEventProgram() {
+  stopCapture();
   eventProgram.showModal();
   eventProgram.scrollTop = 0;
 }
@@ -59,7 +64,9 @@ let { design: savedDesign, active: ownTree } = loadDesign(storage);
 const forestService = createForestService({ endpoint: forestEndpoint, storage });
 const forest = createCommunityForest({ dialog: document.querySelector('#community-forest'), service: forestService,
   onOpen: () => { voice?.stop(); handCamera?.stop(); music.resetMotion(); document.querySelector('#interaction-guide').close(); } });
-document.querySelector('#forest-open').addEventListener('click', () => forest.open({ focusId: forestService.ownId }));
+for (const entry of document.querySelectorAll('#forest-open, #forest-direct')) {
+  entry.addEventListener('click', () => forest.open({ focusId: forestService.ownId }));
+}
 const visit = document.querySelector('#diy-switch');
 function updateDesignUI() {
   document.querySelector('main').classList.toggle('own-tree', ownTree);
