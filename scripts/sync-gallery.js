@@ -19,7 +19,7 @@ export async function syncGallery(endpoint, folder, request = fetch, previous = 
   console.log('Gallery manifest count:', photos.length);
   const digest = createHash('sha256').update(JSON.stringify(photos)).digest('hex');
   if (digest === previous) return { unchanged: true };
-  let imported = 0;
+  const files = [];
   await mkdir(folder, { recursive: true });
   const extensions = new Map([['image/jpeg', 'jpg'], ['image/png', 'png'], ['image/webp', 'webp']]);
   for (let i = 0; i < photos.length; i += 3) {
@@ -31,14 +31,16 @@ export async function syncGallery(endpoint, folder, request = fetch, previous = 
       }
       const ext = extensions.get(photo.type);
       if (!ext || !photo.data) throw new Error('Invalid gallery photo');
-      await writeFile(folder + '/' + String(i + offset).padStart(6, '0') + '.' + ext,
-        Buffer.from(photo.data, 'base64'));
-      imported++;
+      const name = key + '.' + ext;
+      await writeFile(folder + '/' + name, Buffer.from(photo.data, 'base64'));
+      files[i + offset] = name;
     }));
   }
+  const published = files.filter(Boolean);
+  const imported = published.length;
   console.log('Gallery previews imported:', imported);
   if (photos.length && !imported) throw new Error('No previews available');
-  return { imported, total: photos.length, digest: imported === photos.length ? digest : 'retry' };
+  return { published, imported, total: photos.length, digest: imported === photos.length ? digest : 'retry' };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -48,10 +50,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       { signal: AbortSignal.timeout(15000) }).catch(() => null);
     if (response?.ok) previous = (await response.text()).trim();
   }
-  const result = await syncGallery(process.env.GALLERY_ENDPOINT, 'src/gallery/drive', fetch, previous);
+  const result = await syncGallery(process.env.GALLERY_ENDPOINT, 'public/gallery', fetch, previous);
   if (result.unchanged) {
     await appendFile(process.env.GITHUB_OUTPUT, 'unchanged=true\n');
   } else {
+    await writeFile('public/gallery.json', JSON.stringify(result.published));
     await writeFile('public/gallery-version.txt', result.digest);
     if (process.env.GITHUB_OUTPUT) {
       await appendFile(process.env.GITHUB_OUTPUT, 'imported=' + result.imported + '\ntotal=' + result.total + '\n');

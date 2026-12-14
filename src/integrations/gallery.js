@@ -1,7 +1,7 @@
 import './gallery.css';
 
 // Add approved photos to src/gallery. Vite includes only their URLs in the page.
-const photos = Object.values(import.meta.glob('../gallery/**/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}', {
+const localPhotos = Object.values(import.meta.glob('../gallery/**/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}', {
   eager: true, query: '?url', import: 'default',
 }));
 
@@ -10,7 +10,13 @@ export function setupGallery(onOpen) {
   const wall = gallery.querySelector('#photo-wall');
   const viewer = gallery.querySelector('#photo-viewer');
   const image = viewer.querySelector('img');
+  const empty = gallery.querySelector('#gallery-empty');
+  const title = gallery.querySelector('#gallery-title');
+  const controls = viewer.querySelectorAll('[data-step]');
+  let photos = localPhotos;
   let current = 0;
+  let pending;
+
 
   function show(index) {
     current = (index + photos.length) % photos.length;
@@ -44,14 +50,50 @@ export function setupGallery(onOpen) {
     }
   }
 
-  gallery.querySelector('#gallery-empty').hidden = photos.length > 0;
-  document.querySelector('#gallery-open').addEventListener('click', () => {
+  async function openGallery() {
     onOpen();
-    if (!wall.childElementCount) populate();
     gallery.showModal();
+    gallery.scrollTop = 0;
+    pending?.abort();
+    const controller = new AbortController();
+    pending = controller;
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    title.textContent = '晚會花絮';
+    empty.hidden = false;
+    empty.textContent = '正在更新照片…';
+    wall.hidden = true;
+    try {
+      const response = await fetch(import.meta.env.BASE_URL + 'gallery.json?t=' + Date.now(),
+        { cache: 'no-store', signal: controller.signal });
+      if (!response.ok) throw new Error('Gallery unavailable');
+      const files = await response.json();
+      if (!Array.isArray(files) || !files.every(name => typeof name === 'string' &&
+          /^[\w-]{43}\.(jpg|png|webp)$/.test(name))) throw new Error('Invalid photo list');
+      if (pending !== controller) return;
+      photos = [...localPhotos, ...files.map(name => import.meta.env.BASE_URL + 'gallery/' + name)];
+      empty.textContent = '排練照片整理中，敬請期待。';
+    } catch {
+      if (pending !== controller) return;
+      empty.textContent = '照片暫時無法載入，請關閉後再試。';
+      if (photos.length) title.textContent += '（離線）';
+    } finally {
+      clearTimeout(timeout);
+    }
+    title.textContent += ' · ' + photos.length + ' 張';
+    empty.hidden = photos.length > 0;
+    wall.replaceChildren();
+    wall.hidden = false;
+    populate();
+    for (const button of controls) button.hidden = photos.length < 2;
+  }
+
+  gallery.addEventListener('close', () => {
+    pending?.abort();
+    pending = null;
   });
-  for (const button of viewer.querySelectorAll('[data-step]')) {
-    button.hidden = photos.length < 2;
+  document.querySelector('#gallery-open').addEventListener('click', openGallery);
+  if (new URLSearchParams(location.search).has('photos')) queueMicrotask(openGallery);
+  for (const button of controls) {
     button.addEventListener('click', () => show(current + Number(button.dataset.step)));
   }
   viewer.addEventListener('keydown', event => {

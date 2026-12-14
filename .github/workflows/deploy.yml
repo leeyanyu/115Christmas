@@ -24,6 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       unchanged: ${{ steps.gallery.outputs.unchanged }}
+      imported: ${{ steps.gallery.outputs.imported }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,7 +42,7 @@ jobs:
           python3 - <<'PYTHON'
           from pathlib import Path
           from PIL import Image
-          for path in Path('src/gallery/drive').iterdir():
+          for path in Path('public/gallery').iterdir():
               with Image.open(path) as image:
                   image.load()
           PYTHON
@@ -65,3 +66,26 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  verify-live:
+    needs: [build, deploy]
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Prepare Chrome check
+        run: npm install --prefix "$RUNNER_TEMP/check" --ignore-scripts playwright-core@1.56.1
+      - name: Open and decode ${{ needs.build.outputs.imported }} published photos on mobile and desktop
+        env:
+          EXPECTED: ${{ needs.build.outputs.imported }}
+          PAGE_URL: https://leeyanyu.github.io/115Christmas/
+          NODE_PATH: ${{ runner.temp }}/check/node_modules
+        run: |
+          node scripts/check-live-gallery.cjs || { sleep 15; node scripts/check-live-gallery.cjs; }

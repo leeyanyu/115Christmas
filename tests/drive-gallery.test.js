@@ -37,7 +37,8 @@ test('gallery only publishes eligible files from the configured folder', async (
       return Response.json(manifest);
     }, result.digest);
     assert.equal(skipped.unchanged, true);
-    assert.deepEqual((await readdir(dir)).sort(), ['000000.png', '000001.jpg']);
+    assert.deepEqual(result.published, ['b'.repeat(43) + '.png', 'a'.repeat(43) + '.jpg']);
+    assert.deepEqual((await readdir(dir)).sort(), [...result.published].sort());
     await assert.rejects(syncGallery(endpoint, dir, async () => Response.json(
       { ...manifest, photos: ['../invalid'] })), /manifest/);
   } finally {

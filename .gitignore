@@ -6,3 +6,5 @@ public/ar/models/
 
 src/gallery/drive/
 public/gallery-version.txt
+public/gallery/
+public/gallery.json
