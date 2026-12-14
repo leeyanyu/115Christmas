@@ -27,7 +27,6 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 4px;
-    background: #061523ed;
     border-radius: 18px;
     flex-direction: column; gap: 7px; margin-right: 5px; opacity: 0; visibility: hidden; transform: translateX(12px); pointer-events: none; transition: opacity .22s ease, transform .22s ease, visibility .22s; }
   #stage-tools[data-open="true"] #stage-tools-items { opacity: 1; visibility: visible; transform: none; pointer-events: auto; }
