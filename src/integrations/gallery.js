@@ -20,7 +20,18 @@ export function setupGallery(onOpen) {
   }
 
   function populate() {
+    let strand;
     for (const [index, url] of photos.entries()) {
+      if (index % 2 === 0) {
+        strand = document.createElement('div');
+        strand.className = 'photo-strand';
+        const lights = document.createElement('div');
+        lights.className = 'photo-lights';
+        lights.setAttribute('aria-hidden', 'true');
+        for (let i = 0; i < 7; i++) lights.append(document.createElement('span'));
+        strand.append(lights);
+        wall.append(strand);
+      }
       const button = document.createElement('button');
       button.type = 'button';
       const thumb = document.createElement('img');
@@ -29,7 +40,7 @@ export function setupGallery(onOpen) {
       thumb.src = url;
       button.append(thumb);
       button.addEventListener('click', () => show(index));
-      wall.append(button);
+      strand.append(button);
     }
   }
 
