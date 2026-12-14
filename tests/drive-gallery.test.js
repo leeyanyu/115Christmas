@@ -1,0 +1,39 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, mkdtemp, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import vm from 'node:vm';
+import { syncGallery } from '../scripts/sync-gallery.js';
+
+const endpoint = 'https://script.google.com/macros/s/test/exec';
+
+test('gallery only publishes eligible files from the configured folder', async () => {
+  const file = (id, mime, trashed = false) => ({
+    getId: () => id, getMimeType: () => mime, isTrashed: () => trashed,
+    getDateCreated: () => new Date(id.length), getLastUpdated: () => new Date(1),
+  });
+  const context = vm.createContext({
+    DriveApp: { getFolderById() { return { getFiles() {
+      const queue = [file('old', 'image/jpeg'), file('newest', 'image/png'),
+        file('private', 'application/pdf'), file('gone', 'image/jpeg', true)];
+      return { hasNext: () => queue.length, next: () => queue.shift() };
+    } }; } },
+    Utilities: { DigestAlgorithm: {}, computeDigest: (_, value) => value,
+      base64EncodeWebSafe: value => (value.startsWith('old') ? 'a' : 'b').repeat(43) },
+    ContentService: { MimeType: {}, createTextOutput: data => ({ setMimeType: () => JSON.parse(data) }) },
+  });
+  vm.runInContext(await readFile('backend/gallery/Code.gs', 'utf8'), context);
+  assert.equal(context.doGet({ parameter: { photo: 'private' } }), null);
+  const manifest = context.doGet();
+  assert.deepEqual(manifest.photos, ['b'.repeat(43), 'a'.repeat(43)]);
+  const dir = await mkdtemp(tmpdir() + '/gallery-');
+  try {
+    await syncGallery(endpoint, dir, async url => Response.json(url === endpoint ? manifest :
+      { type: url.includes('photo=b') ? 'image/png' : 'image/jpeg', data: 'YWJj' }));
+    assert.deepEqual((await readdir(dir)).sort(), ['000000.png', '000001.jpg']);
+    await assert.rejects(syncGallery(endpoint, dir, async () => Response.json(
+      { ...manifest, photos: ['../invalid'] })), /manifest/);
+  } finally {
+    await rm(dir, { recursive: true });
+  }
+});

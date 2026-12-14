@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+
+env:
+  GALLERY_ENDPOINT: 'https://script.google.com/macros/s/AKfycbyPTXVYTjaA6LQaHpOBJgsm1LjVTSbPLllRkG_81qkiCRk9zMgjQGpTZx6nlpnpkSri/exec'
 
 permissions:
   contents: read
@@ -17,6 +22,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      unchanged: ${{ steps.gallery.outputs.unchanged }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,13 +31,20 @@ jobs:
           node-version: 24
           cache: npm
       - uses: actions/configure-pages@v5
+      - name: Import public gallery previews on the clean runner
+        id: gallery
+        run: node scripts/sync-gallery.js
       - run: npm ci
+        if: steps.gallery.outputs.unchanged != 'true'
       - run: npm run build
+        if: steps.gallery.outputs.unchanged != 'true'
       - uses: actions/upload-pages-artifact@v3
+        if: steps.gallery.outputs.unchanged != 'true'
         with:
           path: dist
 
   deploy:
+    if: needs.build.outputs.unchanged != 'true'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
