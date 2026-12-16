@@ -192,7 +192,7 @@ export function createWorld(canvas, onComplete, onStageStart, onRotation = () =>
     const ready = stage.isSettled && !designStage.isMoving;
     const handReady = ready && !manualControl && !celebration.isActive && !campfire.isActive && !guideDialog?.open;
     palmLight.rotate(delta, reducedMotion.matches, handReady);
-    rotationGlow.beforeUpdate(delta, ready && !palmLight.isPresent && !palmLight.isRotating && !palmLight.isFlowing && !celebration.isActive && !campfire.isActive && !visitors.isPerforming && !turkey.playing && !diary.playing, reducedMotion.matches);
+    rotationGlow.beforeUpdate(delta, ready && !palmLight.isPresent && !palmLight.isRotating && !palmLight.isFlowing && !celebration.isActive && !campfire.isActive && !visitors.isPerforming && !turkey.playing && !diary.playing && !gifts.isOpening, reducedMotion.matches);
     celebration.update(delta, ready, reducedMotion.matches);
     controls.update(delta);
     zoomOrbit.update(delta, reducedMotion.matches, ready);

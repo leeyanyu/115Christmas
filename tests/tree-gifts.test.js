@@ -64,7 +64,7 @@ test('gifts pass through the tree base, emerge once, and leave the GJ inlay clea
   effect.dispose(); assert.equal(tree.root.getObjectByName('tree-gifts'), undefined);
 });
 
-test('tapped presents roll out of the frame once and stay gone until replay', () => {
+test('opened presents roll out of the frame once and stay gone until replay', () => {
   for (const aspect of [1.5, .5]) {
     const tree = createTree(), effect = createTreeGifts(tree), camera = new THREE.PerspectiveCamera(37, aspect);
     camera.position.set(0, 3, 10); camera.lookAt(0, 2, 0); camera.updateMatrixWorld();
@@ -73,6 +73,7 @@ test('tapped presents roll out of the frame once and stay gone until replay', ()
     const gift = effect.targets[1], position = gift.position.clone(), rotation = gift.quaternion.clone();
     assert.equal(effect.tap(gift.children[0], camera), true); assert.equal(effect.tap(gift, camera), false);
     assert.equal(effect.targets.includes(gift), false);
+    effect.update(2.2, true, false);
     effect.update(.4, true, false);
     assert.ok(gift.visible); assert.ok(gift.position.distanceTo(position) > .01); assert.ok(!gift.quaternion.equals(rotation));
     assert.ok(effect.hitTargets.includes(gift), 'a moving gift should still block clicks on the tree behind it');
@@ -102,7 +103,7 @@ test('tapped presents roll out of the frame once and stay gone until replay', ()
     const screen = gift.getWorldPosition(new THREE.Vector3()).project(camera); assert.ok(Math.abs(screen.x) > 1.1);
     effect.update(100, true, false); assert.equal(gift.visible, false);
     effect.reset(); effect.update(0, true, true); assert.equal(effect.targets.length, 3);
-    assert.equal(effect.tap(gift, camera), true); assert.equal(gift.visible, false);
+    assert.equal(effect.tap(gift, camera), true); effect.update(1.3, true, true); assert.equal(gift.visible, false);
     effect.update(.1, true, false); assert.equal(gift.visible, false);
     effect.dispose();
   }
@@ -132,5 +133,41 @@ test('a turning camera does not make a departing gift vanish inside the new view
   assert.equal(gift.visible, false);
   const p = gift.getWorldPosition(new THREE.Vector3()).project(camera);
   assert.ok(Math.abs(p.x) >= 1.1 || Math.abs(p.y) >= 1.1, 'gift disappeared while still inside the camera frame');
+  effect.dispose();
+});
+
+
+test('all lids open, only one squirrel jumps, and replay closes every gift', () => {
+  const tree = createTree(), effect = createTreeGifts(tree);
+  effect.update(6, true, false);
+  const gifts = effect.targets;
+  for (const gift of gifts) {
+    const lid = gift.getObjectByName('gift-lid');
+    assert.ok(effect.tap(lid.children[0]));
+    assert.ok(!effect.tap(gift));
+  }
+  assert.ok(effect.isMoving);
+  assert.equal(effect.targets.length, 0);
+  effect.update(1, true, false);
+  assert.equal(effect.hitTargets.length, 3);
+  assert.ok(gifts.every(g => g.getObjectByName('gift-lid').rotation.x < -2));
+  const surprises = gifts.map(g => g.getObjectByName('gift-squirrel')).filter(Boolean);
+  assert.equal(surprises.length, 1);
+  const squirrel = surprises[0];
+  assert.ok(squirrel.position.y > .8);
+  effect.update(.7, true, false);
+  assert.ok(squirrel.position.y < .4);
+  effect.reset();
+  effect.update(6, true, false);
+  assert.equal(effect.targets.length, 3);
+  assert.ok(!tree.root.getObjectByName('gift-squirrel'));
+  assert.ok(gifts.every(g => g.getObjectByName('gift-lid').rotation.x === 0));
+  effect.tap(gifts[0]);
+  effect.update(1, true, true);
+  const pose = squirrel.position.clone();
+  effect.update(1, true, true);
+  assert.ok(squirrel.position.equals(pose) && gifts[0].visible);
+  effect.update(1, true, true);
+  assert.ok(!gifts[0].visible);
   effect.dispose();
 });
