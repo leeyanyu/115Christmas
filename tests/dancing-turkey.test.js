@@ -54,9 +54,9 @@ test('chick waits for a front view, dances, flies up and never returns after tur
   assert.ok(size < halfway && halfway < bird.scale.x);
   assert.ok(effect.playing && bird.scale.x > size);
   const height = bird.position.y;
-  tick(102);
+  tick(132);
   assert.ok(bird.position.y > height + .5);
-  tick(100);
+  tick(80);
   assert.ok(!bird.visible && !effect.playing);
   tree.root.rotation.y = 0;
   tick(2);
@@ -102,4 +102,27 @@ test('distant, moving and interrupted views do not count toward the pause', () =
   assert.ok(!effect.playing);
   tick(1);
   assert.ok(effect.playing);
+});
+
+test('a puff hides the change, then the plate appears before takeoff', () => {
+  const { tree, bird, tick, zoom, effect } = setup();
+  tree.root.rotation.y = 1.59;
+  zoom(3);
+  tick(18);
+  const feathers = bird.count;
+  tick(91);
+  const puff = bird.count;
+  assert.ok(puff > feathers && puff <= bird.instanceMatrix.count);
+  tick(24);
+  assert.ok(bird.count < puff && bird.count > feathers);
+  function scale(index) {
+    bird.getMatrixAt(index, matrix);
+    return new THREE.Vector3().setFromMatrixScale(matrix);
+  }
+  const matrix = new THREE.Matrix4();
+  assert.equal(scale(0).x, 0, 'original turkey is hidden');
+  assert.equal(scale(feathers).x, 0, 'plate waits for the dance');
+  tick(42);
+  assert.ok(scale(feathers).x > 1);
+  effect.dispose();
 });
