@@ -6,25 +6,30 @@ import { createDancingTurkey } from '../src/scene/dancing-turkey.js';
 
 function setup() {
   const tree = createTree();
-  const effect = createDancingTurkey(tree);
+  const effect = createDancingTurkey(tree, { getBoundingClientRect: () => ({ width: 390, height: 760 }) });
   const bird = tree.root.getObjectByName('dancing-turkey');
   const camera = new THREE.PerspectiveCamera(37, 390 / 760, .1, 100);
   camera.position.set(0, 3.1, 11);
   camera.lookAt(0, 2.05, 0);
   camera.updateMatrixWorld();
-  function tick(frames, ready = true, reduced = false) {
-    for (let i = 0; i < frames; i++) effect.update(.05, camera, ready, reduced);
+  function zoom(distance) {
+    camera.position.set(0, 2.05 + distance * .1, distance);
+    camera.lookAt(0, 2.05, 0);
+    camera.updateMatrixWorld();
   }
-  return { tree, bird, effect, tick };
+  function tick(frames, ready = true, reduced = false) {
+    for (let i = 0; i < frames; i++) effect.update(.05, camera, ready, reduced, 11 / camera.position.z);
+  }
+  return { tree, bird, effect, tick, zoom };
 }
 
-test('chick waits for a front view, dances, flies up and re-arms only after turning away', () => {
-  const { tree, bird, effect, tick } = setup();
+test('chick waits for a front view, dances, flies up and never returns after turning away', () => {
+  const { tree, bird, effect, tick, zoom } = setup();
   tick(30);
   assert.equal(bird.visible, false);
   tree.root.rotation.y = 1.59;
   tick(30, false);
-  tick(3);
+  tick(30);
   assert.ok(bird.visible && !effect.playing);
   // Rotating a bounding box exaggerates the height of the round chick.
   const bounds = new THREE.Box3();
@@ -39,6 +44,9 @@ test('chick waits for a front view, dances, flies up and re-arms only after turn
   }
   const heightAtRest = bounds.getSize(vertex).y * bird.scale.y;
   assert.ok(Math.abs(heightAtRest - .06) < .001);
+  zoom(3);
+  tick(16);
+  assert.ok(!effect.playing);
   const size = bird.scale.x;
   tick(30);
   const halfway = bird.scale.x;
@@ -53,22 +61,45 @@ test('chick waits for a front view, dances, flies up and re-arms only after turn
   tree.root.rotation.y = 0;
   tick(2);
   tree.root.rotation.y = 1.59;
-  tick(10);
-  assert.ok(effect.playing);
-  effect.reset();
+  tick(40);
   assert.ok(!effect.playing && !bird.visible);
   effect.dispose();
   assert.equal(bird.parent, null);
 });
 
 test('reduced motion shows a stationary turkey with no flight', () => {
-  const { tree, bird, tick } = setup();
+  const { tree, bird, tick, zoom } = setup();
   tree.root.rotation.y = 1.59;
-  tick(10, true, true);
+  zoom(3);
+  tick(20, true, true);
   const start = bird.position.clone();
   const pose = bird.instanceMatrix.array.slice();
   tick(30, true, true);
   assert.ok(bird.visible);
   assert.deepEqual(bird.position, start);
   assert.deepEqual(bird.instanceMatrix.array, pose);
+});
+
+test('distant, moving and interrupted views do not count toward the pause', () => {
+  const { tree, effect, tick, zoom } = setup();
+  tree.root.rotation.y = 1.59;
+  zoom(5.5); // Twice zoomed, but still too small to read.
+  tick(40);
+  assert.ok(!effect.playing);
+  zoom(3);
+  for (let i = 0; i < 30; i++) {
+    tree.root.rotation.y = 1.59 + .02 * (i % 2);
+    tick(1);
+  }
+  assert.ok(!effect.playing);
+  tick(12);
+  zoom(11);
+  tick(1);
+  zoom(3);
+  tick(12);
+  tick(1, false);
+  tick(17);
+  assert.ok(!effect.playing);
+  tick(1);
+  assert.ok(effect.playing);
 });

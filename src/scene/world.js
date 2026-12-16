@@ -61,7 +61,7 @@ export function createWorld(canvas, onComplete, onStageStart, onRotation = () =>
   const contentRoot = createContentRoot();
   scene.add(contentRoot);
   const tree = createTree();
-  const turkey = createDancingTurkey(tree);
+  const turkey = createDancingTurkey(tree, canvas);
   const dialogs = [...document.querySelectorAll('dialog')];
   const gifts = createTreeGifts(tree);
   const visitors = createHolidayVisitors(tree, { onDrop: (kind, reduced) => {
@@ -207,7 +207,7 @@ export function createWorld(canvas, onComplete, onStageStart, onRotation = () =>
     visitors.update(delta, camera, ready, reducedMotion.matches, !celebration.isActive && !guideDialog?.open);
     visitorGreeting.update(camera, ready && !celebration.isActive && !campfire.isActive && !guideDialog?.open);
     gifts.update(delta, ready, reducedMotion.matches);
-    turkey.update(delta, camera, ready && !celebration.isActive && !campfire.isActive && !dialogs.some(dialog => dialog.open), reducedMotion.matches);
+    turkey.update(delta, camera, ready && !celebration.isActive && !campfire.isActive && !dialogs.some(dialog => dialog.open), reducedMotion.matches, stage.zoomRatio);
     hiddenGoodness.update(delta, camera, ready && !celebration.isActive && !campfire.isActive && !guideDialog?.open, reducedMotion.matches, stage.zoomRatio);
     if (stage.isSettled) {
       gratitude.update(delta, reducedMotion.matches, renderer.getPixelRatio());
@@ -230,7 +230,7 @@ export function createWorld(canvas, onComplete, onStageStart, onRotation = () =>
     setTheme: theme => { treeTheme.set(theme); if (theme === 'snow') interaction.snowfall(); },
     addVoiceEnergy: amount => stage.isSettled && gratitude.addEnergy(amount),
     setVoiceLevel: value => gratitude.setVoiceLevel(value),
-    awaken: () => { designStage.reset(); controls.enabled = true; palmLight.reset(); visitorGreeting.reset(); hiddenGoodness.reset(); turkey.reset(); campfire.reset(); gifts.reset(); visitors.reset(); celebration.reset(); rotationGlow.reset(); interaction.reset(); gratitude.reset(); zoomOrbit.reset(); stage.reset(); requestResize(); sequenceStart = time; awakening.start(time); },
+    awaken: () => { designStage.reset(); controls.enabled = true; palmLight.reset(); visitorGreeting.reset(); hiddenGoodness.reset(); campfire.reset(); gifts.reset(); visitors.reset(); celebration.reset(); rotationGlow.reset(); interaction.reset(); gratitude.reset(); zoomOrbit.reset(); stage.reset(); requestResize(); sequenceStart = time; awakening.start(time); },
     dispose() {
       cancelAnimationFrame(frame);
       observer.disconnect();

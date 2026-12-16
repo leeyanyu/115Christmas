@@ -7,7 +7,19 @@ export const THREE_GOODS = [
   { id: 'good-citizen', label: '好國民', color: 0xc87976, angle: 3.55, height: 2.47 },
 ];
 export const FIGURE_HEIGHT = .06;
-const DWELL = .85;
+export const DISCOVERY_DWELL = .85;
+export const DISCOVERY_ZOOM = 2;
+
+export function steadyOnScreen(actor, projected, rect, delta) {
+  const x = projected.x * rect.width / 2, y = projected.y * rect.height / 2;
+  const still = actor.sampled && Math.hypot(x - actor.previous.x, y - actor.previous.y) / Math.max(.001, delta) < 35;
+  actor.previous.set(x, y); actor.sampled = true;
+  return still && Math.abs(projected.z) < 1 && Math.abs(projected.x) < .92 && Math.abs(projected.y) < .86;
+}
+
+export function readableHeight(top, bottom, rect) {
+  return Math.hypot((top.x - bottom.x) * rect.width / 2, (top.y - bottom.y) * rect.height / 2) >= 22;
+}
 
 // Looking, rather than clicking, discovers these three secrets. Screen size,
 // deliberate zoom, face direction, leaf occlusion and dwell all have to agree.
@@ -47,14 +59,10 @@ export function createHiddenGoodness({ tree, canvas, onFound = () => {}, additio
     const figure = actor.root;
     point.set(0, .82, .17).applyMatrix4(figure.matrixWorld);
     projected.copy(point).project(camera);
-    const onScreen = projected.z > -1 && projected.z < 1 && Math.abs(projected.x) < .92 && Math.abs(projected.y) < .86;
-    const x = projected.x * rect.width / 2, y = projected.y * rect.height / 2;
-    const still = actor.sampled && Math.hypot(x - actor.previous.x, y - actor.previous.y) / Math.max(.001, delta) < 35;
-    actor.previous.set(x, y); actor.sampled = true;
-    if (!onScreen || !still) return false;
+    if (!steadyOnScreen(actor, projected, rect, delta)) return false;
     top.set(0, 1.02, 0).applyMatrix4(figure.matrixWorld).project(camera);
     bottom.set(0, 0, 0).applyMatrix4(figure.matrixWorld).project(camera);
-    if (Math.hypot((top.x - bottom.x) * rect.width / 2, (top.y - bottom.y) * rect.height / 2) < 22) return false;
+    if (!readableHeight(top, bottom, rect)) return false;
     normal.set(0, 0, 1).transformDirection(figure.matrixWorld);
     view.copy(camera.position).sub(point).normalize();
     if (normal.dot(view) < .5) return false;
@@ -91,10 +99,10 @@ export function createHiddenGoodness({ tree, canvas, onFound = () => {}, additio
       for (const actor of actors) {
         if (actor.phase === 'gone') continue;
         if (actor.phase === 'hidden') {
-          const readable = zoomRatio >= 2 && visible(actor, camera, rect, delta);
-          if (zoomRatio < 2) actor.sampled = false;
+          const readable = zoomRatio >= DISCOVERY_ZOOM && visible(actor, camera, rect, delta);
+          if (zoomRatio < DISCOVERY_ZOOM) actor.sampled = false;
           actor.dwell = readable ? actor.dwell + Math.min(delta, .1) : 0;
-          if (actor.dwell < DWELL) continue;
+          if (actor.dwell < DISCOVERY_DWELL) continue;
           actor.phase = 'flying'; actor.elapsed = 0; found++;
           // Leave toward the viewer first, so the angel does not rise through
           // another layer of branches. All coordinates remain tree-local.

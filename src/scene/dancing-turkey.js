@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-import { FIGURE_HEIGHT } from './hidden-goodness.js';
+import { FIGURE_HEIGHT, DISCOVERY_DWELL, DISCOVERY_ZOOM, steadyOnScreen, readableHeight } from './hidden-goodness.js';
 
 const perchAngle = -1.59;
 const chickRadius = .6;
@@ -10,7 +10,7 @@ const ease = THREE.MathUtils.smoothstep;
 const { sin, cos, PI } = Math;
 
 // All the moving parts share a single draw call, even with the tail fully open.
-export function createDancingTurkey(tree) {
+export function createDancingTurkey(tree, canvas) {
   const bird = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10),
     new THREE.MeshStandardMaterial({ flatShading: true, roughness: .78 }), 32);
   bird.name = 'dancing-turkey';
@@ -118,33 +118,42 @@ export function createDancingTurkey(tree) {
 
   const outward = new THREE.Vector3(sin(perchAngle), 0, cos(perchAngle));
   const view = new THREE.Vector3(), screen = new THREE.Vector3();
-  let elapsed, dwell, idle, phase;
-  function reset() {
-    elapsed = dwell = idle = 0;
-    phase = 'perched';
-    bird.visible = false;
-    pose(0, 0);
+  const top = new THREE.Vector3(), bottom = new THREE.Vector3();
+  const focus = { previous: new THREE.Vector2(), sampled: false };
+  let elapsed = 0, dwell = 0, idle = 0, phase = 'perched';
+  bird.visible = false;
+  pose(0, 0);
+
+  function clearFocus() {
+    focus.sampled = false;
+    dwell = 0;
   }
-  reset();
+
   return {
-    reset,
     get playing() { return phase === 'show'; },
-    update(dt, camera, ready, reducedMotion) {
+    update(dt, camera, ready, reducedMotion, zoomRatio) {
       bird.visible = false;
-      if (!ready) { dwell = 0; return; }
-      view.copy(camera.position);
-      tree.root.worldToLocal(view);
-      const facing = view.setY(0).normalize().dot(outward);
-      if (phase === 'gone') {
-        if (facing < .45) reset();
-        return;
-      }
+      if (phase === 'gone') return;
+      if (!ready) { clearFocus(); return; }
       if (phase === 'perched') {
-        if (facing < .3) { dwell = 0; return; }
-        screen.copy(bird.position).applyMatrix4(tree.root.matrixWorld).project(camera);
-        const inView = facing > .90 && Math.abs(screen.x) < .72 && Math.abs(screen.y) < .78 && Math.abs(screen.z) < 1;
-        dwell = inView ? dwell + dt : 0;
-        if (dwell >= .32) phase = 'show';
+        view.copy(camera.position);
+        tree.root.worldToLocal(view);
+        const facing = view.setY(0).normalize().dot(outward);
+        if (zoomRatio >= DISCOVERY_ZOOM && facing > .90) {
+          camera.updateMatrixWorld();
+          const rect = canvas.getBoundingClientRect();
+          screen.copy(bird.position).applyMatrix4(tree.root.matrixWorld).project(camera);
+          top.copy(bird.position).y += FIGURE_HEIGHT / 2;
+          bottom.copy(bird.position).y -= FIGURE_HEIGHT / 2;
+          top.applyMatrix4(tree.root.matrixWorld).project(camera);
+          bottom.applyMatrix4(tree.root.matrixWorld).project(camera);
+          const focused = steadyOnScreen(focus, screen, rect, dt) && readableHeight(top, bottom, rect);
+          dwell = focused ? dwell + Math.min(dt, .1) : 0;
+          if (dwell >= DISCOVERY_DWELL) phase = 'show';
+        } else {
+          clearFocus();
+          if (facing < .3) return;
+        }
       }
       if (phase === 'show') elapsed += dt;
       if (elapsed >= (reducedMotion ? 2.5 : growthTime + 6.88)) { phase = 'gone'; return; }
