@@ -6,7 +6,8 @@ export const THREE_GOODS = [
   { id: 'good-student', label: '好學生', color: 0x7ca781, angle: 1.48, height: 2.13 },
   { id: 'good-citizen', label: '好國民', color: 0xc87976, angle: 3.55, height: 2.47 },
 ];
-const SIZE = .06, DWELL = .85;
+export const FIGURE_HEIGHT = .06;
+const DWELL = .85;
 
 // Looking, rather than clicking, discovers these three secrets. Screen size,
 // deliberate zoom, face direction, leaf occlusion and dwell all have to agree.
@@ -25,7 +26,7 @@ export function createHiddenGoodness({ tree, canvas, onFound = () => {}, additio
     // Find the actual bough surface at both torso and face height. The tiny
     // figure nestles against the leaves rather than floating on a guessed cone.
     let radius = 0;
-    for (const height of [good.height + SIZE * .43, good.height + SIZE * .82]) {
+    for (const height of [good.height + FIGURE_HEIGHT * .43, good.height + FIGURE_HEIGHT * .82]) {
       point.copy(outward).multiplyScalar(4); point.y = height;
       tree.root.localToWorld(point); normal.copy(outward).negate().transformDirection(tree.root.matrixWorld);
       ray.set(point, normal); hits.length = 0; ray.intersectObjects(foliage, true, hits);
@@ -37,7 +38,7 @@ export function createHiddenGoodness({ tree, canvas, onFound = () => {}, additio
     const home = outward.clone().multiplyScalar(radius + .012); home.y = good.height;
     character.root.name = good.id; character.root.userData.threeGood = good.label;
     character.root.position.copy(home); character.root.rotation.y = good.angle;
-    character.root.scale.setScalar(SIZE); root.add(character.root);
+    character.root.scale.setScalar(FIGURE_HEIGHT); root.add(character.root);
     return { ...character, good, outward, home, phase: 'hidden', dwell: 0, elapsed: 0,
       previous: new THREE.Vector2(), sampled: false, direction: new THREE.Vector3() };
   });
@@ -75,7 +76,7 @@ export function createHiddenGoodness({ tree, canvas, onFound = () => {}, additio
     actors.forEach(actor => {
       actor.phase = 'hidden'; actor.dwell = actor.elapsed = 0; actor.sampled = false;
       actor.root.visible = true; actor.root.position.copy(actor.home);
-      actor.root.rotation.set(0, actor.good.angle, 0); actor.root.scale.setScalar(SIZE); actor.pose(0);
+      actor.root.rotation.set(0, actor.good.angle, 0); actor.root.scale.setScalar(FIGURE_HEIGHT); actor.pose(0);
     });
   }
   reset();
@@ -108,7 +109,7 @@ export function createHiddenGoodness({ tree, canvas, onFound = () => {}, additio
           actor.root.position.copy(actor.home).addScaledVector(actor.direction, unfold * .25 + progress * .35);
           actor.root.position.y += progress * progress * 1.2;
           actor.root.rotation.z = Math.sin(progress * Math.PI * 2) * .08;
-          actor.root.scale.setScalar(SIZE * (1 + unfold * .3));
+          actor.root.scale.setScalar(FIGURE_HEIGHT * (1 + unfold * .3));
         }
         actor.pose(progress, 1 - THREE.MathUtils.smoothstep(progress, .72, 1), reducedMotion);
         if (progress === 1) { actor.phase = 'gone'; actor.root.visible = false; }

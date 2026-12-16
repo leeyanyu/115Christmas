@@ -1,3 +1,4 @@
+import { createDancingTurkey } from './dancing-turkey.js';
 import { createDesignStage } from '../diy/design-stage.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -60,6 +61,8 @@ export function createWorld(canvas, onComplete, onStageStart, onRotation = () =>
   const contentRoot = createContentRoot();
   scene.add(contentRoot);
   const tree = createTree();
+  const turkey = createDancingTurkey(tree);
+  const dialogs = [...document.querySelectorAll('dialog')];
   const gifts = createTreeGifts(tree);
   const visitors = createHolidayVisitors(tree, { onDrop: (kind, reduced) => {
     if (!reduced) {
@@ -187,7 +190,7 @@ export function createWorld(canvas, onComplete, onStageStart, onRotation = () =>
     const ready = stage.isSettled && !designStage.isMoving;
     const handReady = ready && !manualControl && !celebration.isActive && !campfire.isActive && !guideDialog?.open;
     palmLight.rotate(delta, reducedMotion.matches, handReady);
-    rotationGlow.beforeUpdate(delta, ready && !palmLight.isPresent && !palmLight.isRotating && !palmLight.isFlowing && !celebration.isActive && !campfire.isActive && !visitors.isPerforming, reducedMotion.matches);
+    rotationGlow.beforeUpdate(delta, ready && !palmLight.isPresent && !palmLight.isRotating && !palmLight.isFlowing && !celebration.isActive && !campfire.isActive && !visitors.isPerforming && !turkey.playing, reducedMotion.matches);
     celebration.update(delta, ready, reducedMotion.matches);
     controls.update(delta);
     zoomOrbit.update(delta, reducedMotion.matches, ready);
@@ -204,6 +207,7 @@ export function createWorld(canvas, onComplete, onStageStart, onRotation = () =>
     visitors.update(delta, camera, ready, reducedMotion.matches, !celebration.isActive && !guideDialog?.open);
     visitorGreeting.update(camera, ready && !celebration.isActive && !campfire.isActive && !guideDialog?.open);
     gifts.update(delta, ready, reducedMotion.matches);
+    turkey.update(delta, camera, ready && !celebration.isActive && !campfire.isActive && !dialogs.some(dialog => dialog.open), reducedMotion.matches);
     hiddenGoodness.update(delta, camera, ready && !celebration.isActive && !campfire.isActive && !guideDialog?.open, reducedMotion.matches, stage.zoomRatio);
     if (stage.isSettled) {
       gratitude.update(delta, reducedMotion.matches, renderer.getPixelRatio());
@@ -226,7 +230,7 @@ export function createWorld(canvas, onComplete, onStageStart, onRotation = () =>
     setTheme: theme => { treeTheme.set(theme); if (theme === 'snow') interaction.snowfall(); },
     addVoiceEnergy: amount => stage.isSettled && gratitude.addEnergy(amount),
     setVoiceLevel: value => gratitude.setVoiceLevel(value),
-    awaken: () => { designStage.reset(); controls.enabled = true; palmLight.reset(); visitorGreeting.reset(); hiddenGoodness.reset(); campfire.reset(); gifts.reset(); visitors.reset(); celebration.reset(); rotationGlow.reset(); interaction.reset(); gratitude.reset(); zoomOrbit.reset(); stage.reset(); requestResize(); sequenceStart = time; awakening.start(time); },
+    awaken: () => { designStage.reset(); controls.enabled = true; palmLight.reset(); visitorGreeting.reset(); hiddenGoodness.reset(); turkey.reset(); campfire.reset(); gifts.reset(); visitors.reset(); celebration.reset(); rotationGlow.reset(); interaction.reset(); gratitude.reset(); zoomOrbit.reset(); stage.reset(); requestResize(); sequenceStart = time; awakening.start(time); },
     dispose() {
       cancelAnimationFrame(frame);
       observer.disconnect();
@@ -244,6 +248,7 @@ export function createWorld(canvas, onComplete, onStageStart, onRotation = () =>
       visitors.dispose();
       gifts.dispose();
       hiddenGoodness.dispose();
+      turkey.dispose();
       designStage.dispose();
       treeTheme.dispose();
       zoomOrbit.dispose();
