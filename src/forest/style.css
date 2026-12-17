@@ -92,39 +92,75 @@ body.forest-open > main { transform: translateX(-22vw); opacity: .3; transition:
 .forest-tree-label { color: #f4e2bc; font-size: clamp(16px, 1.45vw, 19px); line-height: 1.35; font-weight: 600; }
 .forest-tree-note { margin-top: 4px; color: #d3e2db; font-size: 15px; line-height: 1.4; }
 .forest-tree.is-mine .forest-tree-note { color: #f0d494; }
-.forest-tree[aria-expanded='true'] img { filter: brightness(1.18) drop-shadow(0 0 13px #e7c98151); }
-#community-forest .forest-tree[aria-expanded='true'] { transform: scale(1.04); }
-#community-forest .has-selection .forest-tree[aria-expanded='false'] { opacity: .72; }
-#community-forest .forest-tree:focus-visible { opacity: 1 !important; }
-
+@media (hover: hover) {
+  .forest-tree:hover img { filter: brightness(1.18) drop-shadow(0 0 13px #e7c98151); transform: scale(1.05); }
+}
+.forest-tree[aria-expanded='true'] { visibility: hidden; }
 .forest-wish-space { position: absolute; inset: 0; pointer-events: none; z-index: 80; }
 .forest-wish-hint { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); margin: 0 0 3px; white-space: nowrap; font-size: 13px; color: #d7e0d1; }
-.forest-wish { position: absolute; display: flex; pointer-events: auto; width: min(265px, calc(100% - 12px)); color: #433321; background: linear-gradient(145deg,#fff3d9,#ebd1a9); border-radius: 14px; box-shadow: 0 7px 24px #02172066; }
-.forest-wish::after { content: ''; position: absolute; left: var(--tip); bottom: -5px; width: 11px; height: 11px; background: #ecd4ae; transform: translateX(-50%) rotate(45deg); }
-.forest-wish-content { width: 100%; overflow: auto; overscroll-behavior: contain; overflow-wrap: anywhere; padding: 14px 45px 14px 17px; }
-.forest-wish h3 { margin: 0; font-size: clamp(17px, 1.7vw, 23px); line-height: 1.35; }
-.forest-wish [data-forest-wish-author] { margin: 5px 0 0; font-size: 15px; color: #664a32; }
+.is-focused .forest-tree-label, .is-focused .forest-tree-note { opacity: 0; }
+.is-focused .forest-scroll { scrollbar-width: none; }
+#community-forest.is-focused :is([data-forest-next], [data-forest-previous]) { display: none; }
+.forest-wish {
+  position: absolute; inset: 0; pointer-events: auto;
+  display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 440px);
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: center; justify-content: center; column-gap: 4vw;
+  padding: 0 6vw; text-align: center;
+  background: radial-gradient(ellipse at center, #06192342, #061923a3);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.forest-spotlight {
+  position: relative; width: 100%; height: 100%; min-height: 0;
+  background: radial-gradient(ellipse closest-side, #ffe39724, transparent);
+}
+.forest-spotlight .forest-tree-image {
+  position: absolute; inset: 0; width: 100%; height: 100%; max-height: none;
+  aspect-ratio: auto; --tree-halo: #ffe098; --light-delay: -3s;
+}
+.forest-spotlight img {
+  position: absolute; width: 100%; height: 100%; object-fit: contain;
+  filter: drop-shadow(0 0 16px #ffdc902b);
+}
+.forest-wish-content {
+  max-height: 100%; overflow: auto; overscroll-behavior: contain;
+  overflow-wrap: anywhere; padding: 8px; color: #fff9eb;
+  text-shadow: 0 2px 6px #03131d; scrollbar-width: thin;
+  animation: forest-words .52s ease-out;
+}
+.forest-wish h3 { margin: 0; font-size: clamp(23px, 3vw, 34px); line-height: 1.4; color: #ffdfa1; font-weight: 500; letter-spacing: .08em; }
+.forest-wish [data-forest-wish-author] { margin: 5px 0 0; font-size: 16px; color: #d1e4df; }
 .forest-wish blockquote {
-  margin: 12px 0 0;
-  padding-top: 9px;
-  border-top: 1px solid #98744a69;
-  font-size: clamp(17px, 1.4vw, 19px);
-  line-height: 1.6;
-  white-space: pre-wrap;
+  margin: 0; font-size: clamp(18px, 2vw, 24px); line-height: 1.65;
+  white-space: pre-wrap; text-wrap: pretty;
+}
+.forest-wish blockquote::before {
+  content: '✦'; display: block; width: 125px; margin: 9px auto;
+  font-size: 14px; color: #ffe1a8;
+  background: linear-gradient(90deg, transparent, #edd29c99 38%, transparent 38% 62%, #edd29c99 62%, transparent) center / 100% 1px no-repeat;
 }
 #community-forest .forest-wish-close {
-  position: absolute;
-  z-index: 1;
-  top: 3px;
-  right: 3px;
-  min-width: 44px;
-  padding: 0;
-  border: 0;
-  color: #543721;
-  background: #f5e2bf;
-  font-size: 24px;
+  grid-column: 1 / -1; justify-self: center; border: 0; background: transparent;
+  color: #c4d8d4; font-size: 13px; letter-spacing: .08em;
 }
-#community-forest .forest-wish :focus-visible { outline: 2px solid #755334; outline-offset: -4px; }
+#community-forest .forest-wish :focus-visible { outline-offset: -3px; }
+@keyframes forest-words { from { opacity: 0; transform: translateY(10px); } }
+@media (orientation: portrait), (max-width: 700px) and (min-height: 540px) {
+  .forest-wish {
+    grid-template-columns: minmax(0, 460px);
+    grid-template-rows: minmax(0, 1fr) fit-content(40%) auto;
+    padding-inline: 5vw;
+    background: linear-gradient(#06192324, #06192344 45%, #041820cc 85%);
+  }
+  .forest-wish-content { min-height: 0; }
+}
+@media (max-height: 500px) {
+  .forest-wish h3 { font-size: 20px; }
+  .forest-wish blockquote { font-size: 16px; }
+  .forest-wish blockquote::before { margin: 2px auto; }
+}
+@media (prefers-reduced-motion: reduce) { .forest-wish-content { animation: none; } }
 .forest-empty { position: absolute; z-index: 3; top: 42%; left: 50%; transform: translate(-50%,-50%); width: min(85%,500px); text-align: center; color: #d8decf; line-height: 1.9; text-shadow: 0 2px 15px #081c27; }
 .forest-empty p { margin: 0 0 8px; font-size: 20px; letter-spacing: .08em; }
 .forest-empty span { font-size: 14px; color: #9eb4b1; }

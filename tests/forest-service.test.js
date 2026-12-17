@@ -63,3 +63,10 @@ test('owners persist per browser and thumbnails are fetched in small cached batc
   assert.ok(validForestEndpoint(endpoint)); assert.equal(validForestEndpoint('https://evil.example/exec'), false);
   assert.equal(validForestEndpoint(endpoint + '?extra=1'), false); assert.equal(validForestImage('data:image/svg+xml;base64,abcd'), false);
 });
+
+test('a tree with no timestamp still fetches its image on first view', async () => {
+  const client = createForestService({ endpoint, storage: storage(),
+    request: async () => ({ ok: true, images: { tree: image } }) });
+  const images = await client.loadImages([{ id: 'tree' }]);
+  assert.equal(images.get('tree'), image);
+});

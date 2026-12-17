@@ -11,7 +11,8 @@ export function createCommunityForest({ dialog, service, onOpen = () => {}, onCl
   const landscape = $('.forest-landscape'), wish = $('[data-forest-wish]');
   const wishHint = $('[data-forest-wish-hint]'), randomButton = $('[data-forest-random]');
   const wishContent = $('.forest-wish-content');
-  let trees = [], activeTree = null, pinned = false;
+  const spotlight = $('.forest-spotlight'), back = $('[data-forest-back]');
+  let trees = [], activeTree = null, zoomAnimation, focusOrigin;
 
   // Each clearing runs from the distant ridge down to the near bank.
   const clearing = [
@@ -34,44 +35,48 @@ export function createCommunityForest({ dialog, service, onOpen = () => {}, onCl
   }
   scroll.addEventListener('scroll', extendOnScroll, { passive: true });
 
-  function positionWish() {
-    if (!activeTree) return;
-    const bounds = landscape.getBoundingClientRect();
-    const anchor = activeTree.button.getBoundingClientRect();
-    const center = anchor.left + anchor.width / 2 - bounds.left;
-    wish.style.visibility = center < 0 || center > bounds.width ? 'hidden' : 'visible';
-    const left = Math.max(6, Math.min(center - wish.offsetWidth / 2, bounds.width - wish.offsetWidth - 6));
-    const above = anchor.top - bounds.top;
-    wish.style.maxHeight = Math.max(54, above - 12) + 'px';
-    wish.style.left = left + 'px';
-    wish.style.top = Math.max(2, above - wish.offsetHeight - 8) + 'px';
-    wish.style.setProperty('--tip', Math.max(14, Math.min(center - left, wish.offsetWidth - 14)) + 'px');
-  }
-  const observer = new ResizeObserver(positionWish);
-  observer.observe(landscape);
-  scroll.addEventListener('scroll', positionWish, { passive: true });
-
-  function selectTree(tree, pin = false) {
-    pinned = pin;
+  function selectTree(tree, trigger = tree?.button) {
     if (activeTree === tree) return;
-    activeTree?.button.setAttribute('aria-expanded', 'false');
+    zoomAnimation?.cancel();
+    // Move the original image so late loads and failures update both views.
+    if (activeTree) {
+      activeTree.button.prepend(activeTree.imageFrame);
+      activeTree.button.setAttribute('aria-expanded', 'false');
+    }
+    if (!activeTree && tree) focusOrigin = trigger;
+    const origin = tree?.imageFrame.getBoundingClientRect();
     activeTree = tree;
     wish.hidden = !tree;
     wishHint.hidden = Boolean(tree) || !trees.length;
-    grove.classList.toggle('has-selection', Boolean(tree));
-    if (!tree) return;
+    scroll.inert = Boolean(tree);
+    dialog.classList.toggle('is-focused', Boolean(tree));
+    back.setAttribute('aria-label', tree ? '返回森林' : '返回聖誕樹');
+    if (!tree) { focusOrigin = null; return; }
 
     tree.button.setAttribute('aria-expanded', 'true');
+    tree.picture.loading = 'eager';
+    spotlight.append(tree.imageFrame);
     $('[data-forest-wish-title]').textContent = tree.title;
     $('[data-forest-wish-author]').textContent = tree.credit;
     const blessing = String(tree.item.blessing ?? '');
     $('[data-forest-wish-text]').textContent = blessing.trim() ? blessing : '這棵樹還沒有附上祝福。';
     wishContent.scrollTop = 0;
-    positionWish();
+    wishContent.focus({ preventScroll: true });
+    if (motion.matches) return;
+    const target = tree.imageFrame.getBoundingClientRect();
+    const bounds = landscape.getBoundingClientRect();
+    const x = origin.left + origin.width / 2 - target.left - target.width / 2;
+    const y = origin.top + origin.height / 2 - target.top - target.height / 2;
+    const visible = origin.right > bounds.left && origin.left < bounds.right;
+    const scale = Math.min(origin.height / target.height, origin.width / target.width);
+    zoomAnimation = tree.imageFrame.animate([
+      { transform: visible ? `translate(${x}px, ${y}px) scale(${scale})` : 'scale(.83)', opacity: visible ? 1 : 0 },
+      { transform: 'none', opacity: 1 },
+    ], { duration: 480, easing: 'cubic-bezier(.2,.75,.2,1)' });
   }
 
   function dismissWish() {
-    const returnTo = wish.contains(document.activeElement) ? activeTree?.button : null;
+    const returnTo = wish.contains(document.activeElement) ? focusOrigin : null;
     selectTree(null);
     returnTo?.focus({ preventScroll: true });
   }
@@ -123,18 +128,8 @@ export function createCommunityForest({ dialog, service, onOpen = () => {}, onCl
     note.textContent = credit;
     button.append(imageFrame, label, note);
 
-    const tree = { item, title, credit, button, picture, showMissingImage };
-    button.addEventListener('pointerenter', event => {
-      if (event.pointerType === 'mouse' && !pinned) selectTree(tree);
-    });
-    button.addEventListener('click', event => {
-      if (activeTree === tree && pinned) dismissWish();
-      else {
-        selectTree(tree, true);
-        revealTree(tree);
-        if (event.detail === 0) wishContent.focus({ preventScroll: true });
-      }
-    });
+    const tree = { item, title, credit, button, picture, imageFrame, showMissingImage };
+    button.addEventListener('click', () => selectTree(tree));
     return tree;
   }
   async function load(cursor = 0, focusId, message, mode = 'replace') {
@@ -223,19 +218,19 @@ export function createCommunityForest({ dialog, service, onOpen = () => {}, onCl
     load(0, focusId, message);
   }
   function click(event) {
-    const button = event.target.closest('button');
+    // The selected image moves out of its button during this same click.
+    const button = event.composedPath().find(node => node.tagName === 'BUTTON');
     if (!button) {
-      if (landscape.contains(event.target) && !wish.contains(event.target)) dismissWish();
+      if (activeTree && landscape.contains(event.target) && !wishContent.contains(event.target)) dismissWish();
       return;
     }
     if (button.hasAttribute('data-forest-wish-close')) dismissWish();
     if (button === randomButton && trees.length) {
       const choices = trees.length > 1 ? trees.filter(tree => tree !== activeTree) : trees;
       const tree = choices[Math.floor(Math.random() * choices.length)];
-      selectTree(tree, true);
-      revealTree(tree, { center: true });
+      selectTree(tree, randomButton);
     }
-    if (button.hasAttribute('data-forest-back')) hide();
+    if (button === back) dismissOrClose();
     if (button.hasAttribute('data-forest-refresh')) load(0, service.ownId);
     if (button.hasAttribute('data-forest-next') && nextCursor != null) load(nextCursor, undefined, undefined, 'advance');
     if (button.hasAttribute('data-forest-previous') && previousCursor != null) load(previousCursor);
@@ -256,5 +251,5 @@ export function createCommunityForest({ dialog, service, onOpen = () => {}, onCl
   const pop = () => { if (location.hash === '#forest') show({ updateHistory: false }); else hide(false); };
   dialog.addEventListener('click', click); dialog.addEventListener('keydown', keydown); dialog.addEventListener('cancel', cancel); window.addEventListener('popstate', pop);
   return { open: show, close: hide, openFromURL() { if (location.hash === '#forest') show({ updateHistory: false }); },
-    dispose() { scroll.removeEventListener('scroll', extendOnScroll); observer.disconnect(); scroll.removeEventListener('scroll', positionWish); controller?.abort(); clearTimeout(closeTimer); if (dialog.open) dialog.close(); document.body.classList.remove('forest-open'); dialog.removeEventListener('click', click); dialog.removeEventListener('keydown', keydown); dialog.removeEventListener('cancel', cancel); window.removeEventListener('popstate', pop); } };
+    dispose() { scroll.removeEventListener('scroll', extendOnScroll); selectTree(null); controller?.abort(); clearTimeout(closeTimer); if (dialog.open) dialog.close(); document.body.classList.remove('forest-open'); dialog.removeEventListener('click', click); dialog.removeEventListener('keydown', keydown); dialog.removeEventListener('cancel', cancel); window.removeEventListener('popstate', pop); } };
 }

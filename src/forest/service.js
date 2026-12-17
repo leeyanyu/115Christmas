@@ -65,7 +65,7 @@ export function createForestService({ endpoint = '', storage, request = jsonp, p
       for (const item of items) {
         const cached = images.get(item.id);
         if (validForestImage(item.imageData)) result.set(item.id, item.imageData);
-        else if (cached?.version === item.updatedAt) result.set(item.id, cached.imageData);
+        else if (cached && cached.version === item.updatedAt) result.set(item.id, cached.imageData);
         else missing.push(item);
       }
       for (let start = 0; start < missing.length; start += 6) {
