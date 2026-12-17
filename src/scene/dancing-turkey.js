@@ -12,8 +12,8 @@ const { sin, PI } = Math;
 
 // All the moving parts share a single draw call, even with the tail fully open.
 export function createDancingTurkey(tree, canvas) {
-  const bird = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10),
-    new THREE.MeshStandardMaterial({ flatShading: true, roughness: .78 }), 80);
+  const bird = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 32, 20),
+    new THREE.MeshStandardMaterial({ roughness: .78 }), 80);
   bird.name = 'dancing-turkey';
   bird.frustumCulled = false;
   bird.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
