@@ -99,10 +99,11 @@ try {
     button.setAttribute('aria-label', '再次喚醒聖誕樹');
     button.setAttribute('title', '再次喚醒聖誕樹');
     button.disabled = false;
-    status.textContent = '雙指旋轉縮放／拖曳＋滾輪 · 快速旋轉或連點樹頂星星找驚喜';
+    status.textContent = '拖曳旋轉 · 雙指或滾輪放大，找找彩蛋';
     document.querySelector('main').classList.add('stage-settled');
     fullscreenControl.show();
-    guide?.welcome();
+    // DIY becomes visible at the end of this stage update.
+    queueMicrotask(() => guide?.welcome());
   }, () => {
     document.querySelector('main').classList.add('stage-active', 'awakened');
     label.textContent = '聖誕樹正在登場';
@@ -137,7 +138,6 @@ try {
     meter: document.querySelector('#voice-meter'), onEnergy: amount => world.addVoiceEnergy(amount), onLevel: value => world.setVoiceLevel(value),
     onError: world.announce, onListening: active => music.setListening(active) });
   guide = createInteractionGuide({ button: document.querySelector('#interaction-help'), dialog: document.querySelector('#interaction-guide'),
-    voiceButton: document.querySelector('#voice-toggle'),
     autoShow: location.hash !== '#forest' && !new URLSearchParams(location.search).has('photos'),
     onTheme: theme => world.setTheme(theme), onOpen: () => voice?.stop() });
   if (handCameraEnabled) handCamera = createHandCamera({ button: document.querySelector('#hand-toggle'), note: document.querySelector('#hand-note'),

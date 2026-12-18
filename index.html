@@ -87,35 +87,29 @@
       </dialog>
       <div id="stage-dock" aria-hidden="true"></div>
       <button id="interaction-help" class="help-button" type="button" aria-label="重看聖誕樹互動導覽" aria-controls="interaction-guide" title="互動玩法與配色" aria-haspopup="dialog">?</button>
-      <dialog id="interaction-guide" aria-labelledby="guide-title">
-        <button class="guide-close" data-close-guide type="button">略過 <span aria-hidden="true">×</span></button>
-        <p class="guide-eyebrow" lang="en">✦　LIGHT UP CHRISTMAS</p>
-        <h2 id="guide-title" tabindex="-1" autofocus>聖誕樹的小秘密</h2>
-        <section class="guide-feature" aria-labelledby="sing-title">
-          <h3 id="sing-title"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11v1a6 6 0 0 0 12 0v-1M12 18v3M9 21h6"/></svg>用歌聲點亮聖誕樹</h3>
-          <p data-guide-voice-tip>先安靜一秒，再哼唱讓燈光一路亮到樹頂。再點麥克風就能關閉。</p>
-          <small>聲音只在裝置上分析，不錄音、不上傳。</small>
-        </section>
-        <section class="guide-feature" aria-labelledby="secrets-title">
-          <h3 id="secrets-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 3 2 7 7 2-7 2-2 7-2-7-7-2 7-2zM19 2v6m-3-3h6M20 16v5m-2.5-2.5h5"/></svg>找找格致的隱藏彩蛋</h3>
-          <p>拖曳轉動樹，用雙指或滾輪放大。對準小黃雞或黃色日記本，停一秒！</p>
-          <p>點開樹下的禮物，猜猜誰躲在裡面？</p>
-        </section>
-        <div class="guide-actions">
-          <button type="button" data-guide-sing>開啟麥克風</button>
-          <button type="button" data-guide-explore>去找彩蛋</button>
+      <dialog id="interaction-guide" aria-label="聖誕樹互動導覽">
+        <div class="guide-ring" aria-hidden="true"><i></i><i></i></div>
+        <div class="guide-card">
+          <div class="guide-row">
+            <span class="guide-count"></span>
+            <button type="button" data-options>配色與設定</button>
+            <button type="button" data-close-guide>略過 ×</button>
+          </div>
+          <p id="guide-title" tabindex="-1" autofocus aria-live="polite" aria-atomic="true"></p>
+          <div class="guide-row">
+            <button type="button" data-pause>暫停</button>
+            <button type="button" data-next>下一步 →</button>
+          </div>
+          <div class="guide-progress" aria-hidden="true"></div>
         </div>
-        <p class="guide-reminder">隨時點右下角的「？」重看導覽</p>
-        <details class="guide-more">
-        <summary>更多玩法與配色</summary>
-        <dl><dt>輕觸，累積祝福</dt><dd>點樹面看星光，集滿 12 份祝福，讓樹旋轉、綻光、散星與下雪。</dd><dt>旋轉，尋找驚喜</dt><dd>快速拖曳可召喚星星；轉到背面，找找薑餅人與拐杖糖。輕點角色，它就會跳下來！牠們會隨機單獨或結伴回來爬樹；有時薑餅人會從側邊跳出，揮手說 Merry Xmas，再慢慢爬回樹後。偶爾還會邀你參加環樹跳舞的營火晚會。</dd><dt>連點星星，迎接雪花</dt><dd>連點樹頂星星三下，就能喚來一場雪。</dd><dt>靠近看看</dt><dd>手機雙指、電腦滾輪可縮放。拖曳旋轉，欣賞不同角度。輕點樹下的禮物拆開看看，有一盒藏著校園裡的小鄰居！</dd></dl>
-        <dl><dt>樹叢裡的三好祝福</dt><dd>放大、再放大，轉動尋找藏在枝葉間的藍、綠、紅小人物。靠近看清楚，稍作停留，它們就會化成天使，帶著「好兒女、好學生、好國民」的祝福飛走。再次喚醒聖誕樹，就能重新尋找。</dd><dt>聽見冬夜</dt><dd>進入後播放聖誕音樂；若未響起，輕觸頁面即可。音符可開關，旋轉時加入鼓點與小號，停下後保留主旋律；使用麥克風時音樂暫停。</dd></dl>
+        <div class="guide-more" hidden>
+        <button type="button" data-resume>← 返回導覽</button>
         <fieldset><legend>今晚，想看哪一種冬夜？</legend><div class="theme-options"><button type="button" data-tree-theme="classic" aria-pressed="true">經典綠</button><button type="button" data-tree-theme="snow" aria-pressed="false">雪白</button><button type="button" data-tree-theme="aurora" aria-pressed="false">柔和極光</button></div></fieldset>
         <p class="diy-guide-link"><button id="diy-open" type="button">DIY 我的聖誕樹 ↗</button><button id="diy-switch" type="button" hidden>切換到另一棵樹</button><button id="forest-open" type="button">大家的森林</button></p><p class="diy-guide-note">輕點遠方的樹也能開始創作或交換作品。</p>
         <p class="ar-guide-link"><a id="ar-guide-entry" href="./ar.html?tree=gj-2026">聖誕樹 · AR 合照 ↗</a></p>
-        <fieldset class="hand-setup" hidden><legend>用掌心，點亮冬夜</legend><p>聖誕樹登場後，按右上攝影機開啟。單手左右揮動可帶動旋轉，尾段會順勢甩出再柔和停下；張掌穩定停留約一秒，樹頂便會散出星星，背景漸暗，光沿樹往下流並留下暖亮的燈光。移動時優先旋轉；每次張掌只點亮一次，先放下手，再舉起即可重試。</p><p>一次一人，讓整隻手掌留在鏡頭內。攝影機請朝向觀眾；投影時保留手部的環境光。影像只在本機辨識，不錄影、不上傳。</p><label for="hand-camera-select">使用的攝影機</label><select id="hand-camera-select" disabled><option value="">預設攝影機（開啟後可選擇）</option></select><video id="hand-preview" autoplay muted playsinline hidden aria-label="鏡像攝影機取景預覽"></video><p>此處預覽為鏡像；關閉說明後即可用手勢互動。切換分頁或再次喚醒時，攝影機會關閉。</p></fieldset>
+        <fieldset class="hand-setup" hidden><legend>用掌心，點亮冬夜</legend><p>揮手旋轉，張掌一秒點亮。影像只在本機辨識。</p><label for="hand-camera-select">使用的攝影機</label><select id="hand-camera-select" disabled><option value="">預設攝影機（開啟後可選擇）</option></select><video id="hand-preview" autoplay muted playsinline hidden aria-label="鏡像攝影機取景預覽"></video><p>此處預覽為鏡像；關閉說明後即可用手勢互動。切換分頁或再次喚醒時，攝影機會關閉。</p></fieldset>
         <button type="button" class="guide-finish" data-close-guide>收起導覽</button>
-        </details>
+        </div>
       </dialog>
       <p id="gratitude" class="gratitude" role="status" aria-live="polite" aria-atomic="true">輕觸聖誕樹，讓每一份感恩慢慢發光</p>
       <aside class="voice-panel" aria-label="聖誕節大聲唱，把感恩唱出來">

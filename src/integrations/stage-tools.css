@@ -50,3 +50,6 @@
 @media (prefers-reduced-motion: reduce) {
   #stage-tools-items, #stage-tools .tools-chevron { transition: none; }
 }
+/* Preview the inert mobile tools without triggering their click handlers. */
+#stage-tools[data-tour] #stage-tools-items { opacity:1; visibility:visible; transform:none; transition:none; }
+#stage-tools[data-tour] .tools-chevron { transform:rotate(-90deg) }
