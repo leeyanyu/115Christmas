@@ -232,6 +232,7 @@ export function createWorld(canvas, onComplete, onStageStart, onRotation = () =>
     setHandInput: input => palmLight.input(input, stage.isSettled && !designStage.isMoving && !editorDialog?.open && !manualControl && !celebration.isActive && !campfire.isActive && !guideDialog?.open),
     lightFromPalm: () => { if (!stage.isSettled) return false; palmLight.start(); interaction.starlight(2); return true; },
     setTheme: theme => { treeTheme.set(theme); if (theme === 'snow') interaction.snowfall(); },
+    announce: gratitudePrompt.announce,
     addVoiceEnergy: amount => stage.isSettled && gratitude.addEnergy(amount),
     setVoiceLevel: value => gratitude.setVoiceLevel(value),
     awaken: () => { designStage.reset(); controls.enabled = true; palmLight.reset(); visitorGreeting.reset(); hiddenGoodness.reset(); campfire.reset(); gifts.reset(); visitors.reset(); celebration.reset(); rotationGlow.reset(); interaction.reset(); gratitude.reset(); zoomOrbit.reset(); stage.reset(); requestResize(); sequenceStart = time; awakening.start(time); },

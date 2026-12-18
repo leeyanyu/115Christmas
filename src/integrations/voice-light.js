@@ -1,5 +1,5 @@
 // Local RMS analysis only: no recorder, network request, or audio output.
-export function createVoiceLight({ button, note, meter, onEnergy, onLevel = () => {}, onListening = () => {} }) {
+export function createVoiceLight({ button, note, meter, onEnergy, onLevel = () => {}, onListening = () => {}, onError = () => {} }) {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   let generation = 0, stream, context, source, analyser, frame, active = false;
   let elapsed = 0, noise = 0, samples = 0, level = 0, previous = 0;
@@ -64,9 +64,11 @@ export function createVoiceLight({ button, note, meter, onEnergy, onLevel = () =
       frame = requestAnimationFrame(update);
     } catch (error) {
       if (token !== generation) return;
-      stop(error.name === 'NotAllowedError'
+      const message = error.name === 'NotAllowedError'
         ? '尚未允許麥克風；可在瀏覽器設定開啟，或繼續輕觸點亮。'
-        : '目前無法使用麥克風，請確認裝置與權限；仍可輕觸點亮。');
+        : '目前無法使用麥克風，請確認裝置與權限；仍可輕觸點亮。';
+      stop(message);
+      onError(message);
     }
   }
   const toggle = () => active ? stop() : start();

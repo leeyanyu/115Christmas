@@ -102,6 +102,7 @@ try {
     status.textContent = '雙指旋轉縮放／拖曳＋滾輪 · 快速旋轉或連點樹頂星星找驚喜';
     document.querySelector('main').classList.add('stage-settled');
     fullscreenControl.show();
+    guide?.welcome();
   }, () => {
     document.querySelector('main').classList.add('stage-active', 'awakened');
     label.textContent = '聖誕樹正在登場';
@@ -134,8 +135,11 @@ try {
   });
   voice = createVoiceLight({ button: document.querySelector('#voice-toggle'), note: document.querySelector('#voice-note'),
     meter: document.querySelector('#voice-meter'), onEnergy: amount => world.addVoiceEnergy(amount), onLevel: value => world.setVoiceLevel(value),
-    onListening: active => music.setListening(active) });
-  guide = createInteractionGuide({ button: document.querySelector('#interaction-help'), dialog: document.querySelector('#interaction-guide'), onTheme: theme => world.setTheme(theme), onOpen: () => voice?.stop() });
+    onError: world.announce, onListening: active => music.setListening(active) });
+  guide = createInteractionGuide({ button: document.querySelector('#interaction-help'), dialog: document.querySelector('#interaction-guide'),
+    voiceButton: document.querySelector('#voice-toggle'),
+    autoShow: location.hash !== '#forest' && !new URLSearchParams(location.search).has('photos'),
+    onTheme: theme => world.setTheme(theme), onOpen: () => voice?.stop() });
   if (handCameraEnabled) handCamera = createHandCamera({ button: document.querySelector('#hand-toggle'), note: document.querySelector('#hand-note'),
     preview: document.querySelector('#hand-preview'), capture: document.querySelector('#hand-capture'), select: document.querySelector('#hand-camera-select'),
     onInput: input => world.setHandInput(input), onLight: () => world.lightFromPalm(), canInteract: () => world.canUseHands() });
